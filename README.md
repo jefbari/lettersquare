@@ -1,5 +1,7 @@
 # LetterSquare
 
+LetterSquare started as a fun experiment and is evolving into something bigger. A playground for creativity, experimentation, and continuous development, with the goal of becoming a platform for everyone to enjoy.
+
 LetterSquare, web review film. Frontend HTML/CSS/JS, backend Go (Echo + GORM + SQLite).
 
 ## Cara jalanin

@@ -87,15 +87,15 @@ func sendForm(t *testing.T, e *echo.Echo, method, path string, fields map[string
 	return send(e, method, path, form.FormDataContentType(), body.Bytes(), cookie)
 }
 
-func postMovie(t *testing.T, e *echo.Echo, title string, cookie *http.Cookie) {
+func postMovie(t *testing.T, e *echo.Echo, title, rating string, cookie *http.Cookie) {
 	t.Helper()
-	fields := map[string]string{"title": title, "content": "Keren"}
+	fields := map[string]string{"title": title, "content": "Keren", "rating": rating}
 	wantStatus(t, sendForm(t, e, "POST", "/api/reviews", fields, "image", pngImage(t, 10, 10), cookie), http.StatusCreated)
 }
 
 func postReview(t *testing.T, e *echo.Echo, picture []byte, cookie *http.Cookie) *httptest.ResponseRecorder {
 	t.Helper()
-	return sendForm(t, e, "POST", "/api/reviews", map[string]string{"title": "Kill Bill", "content": "Keren"}, "image", picture, cookie)
+	return sendForm(t, e, "POST", "/api/reviews", map[string]string{"title": "Kill Bill", "content": "Keren", "rating": "4"}, "image", picture, cookie)
 }
 
 func uploads(t *testing.T, app *App) []os.DirEntry {
@@ -226,11 +226,11 @@ func TestLikesAndOscar(t *testing.T) {
 	budi := registerUser(t, e, "budi@example.com")
 	siti := registerUser(t, e, "siti@example.com")
 
-	postMovie(t, e, "Kill Bill", budi)    // review 1
-	postMovie(t, e, " kill  BILL ", siti) // review 2, film yang sama
-	postMovie(t, e, "Pulp Fiction", budi) // review 3
-	postMovie(t, e, "Pulp Fiction", budi) // review 4, orang yang sama dihitung sekali
-	postMovie(t, e, "Pulp Fiction", budi) // review 5
+	postMovie(t, e, "Kill Bill", "5", budi)    // review 1
+	postMovie(t, e, " kill  BILL ", "2", siti) // review 2, film yang sama
+	postMovie(t, e, "Pulp Fiction", "1", budi) // review 3
+	postMovie(t, e, "Pulp Fiction", "1", budi) // review 4, orang yang sama dihitung sekali
+	postMovie(t, e, "Pulp Fiction", "4", budi) // review 5
 
 	wantStatus(t, sendJSON(e, "PUT", "/api/reviews/1/like", "", nil), http.StatusUnauthorized)
 	wantStatus(t, sendJSON(e, "PUT", "/api/reviews/99/like", "", budi), http.StatusNotFound)
@@ -242,6 +242,10 @@ func TestLikesAndOscar(t *testing.T) {
 	movies := getOscar(t, e)
 	if len(movies) != 2 || titleKey(movies[0].Title) != "kill bill" || movies[0].Reviewers != 2 || movies[1].Reviewers != 1 {
 		t.Fatalf("urutan trending salah: %+v", movies)
+	}
+	// Kill Bill: (5 + 2) / 2. Pulp Fiction: cuma rating terbaru dari budi yang dihitung
+	if movies[0].Rating != 3.5 || movies[1].Rating != 4 {
+		t.Fatalf("rata-rata rating salah: %v dan %v", movies[0].Rating, movies[1].Rating)
 	}
 	if movies[0].TopReview == nil || movies[0].TopReview.ID != 1 || movies[0].TopReview.Likes != 2 {
 		t.Fatalf("review terbaik salah: %+v", movies[0].TopReview)
@@ -327,5 +331,14 @@ func TestCalmMessages(t *testing.T) {
 		if text.Sharp == "" || text.Calm == "" {
 			t.Fatalf("pesan %q belum lengkap", key)
 		}
+	}
+}
+
+func TestRatingRequired(t *testing.T) {
+	_, e := newTestApp(t)
+	cookie := registerUser(t, e, "budi@example.com")
+	for _, rating := range []string{"", "0", "6", "-1", "3.5", "bagus"} {
+		fields := map[string]string{"title": "Kill Bill", "content": "Keren", "rating": rating}
+		wantStatus(t, sendForm(t, e, "POST", "/api/reviews", fields, "image", pngImage(t, 10, 10), cookie), http.StatusBadRequest)
 	}
 }

@@ -2,6 +2,7 @@
 :root {
   --emerald: #00845f;
   --emerald-dark: #006b4d;
+  --star: #b87900;
 }
 
 .btn-success {
@@ -16,10 +17,68 @@
   --bs-btn-focus-shadow-rgb: 0, 132, 95;
 }
 
+/* ---------- Kartu review dan film ---------- */
+
+.movie-card {
+  flex-direction: row;
+  overflow: hidden;
+}
+
+.movie-card .card-body {
+  min-width: 0; /* supaya teks panjang nggak ngedorong kartunya */
+  overflow-wrap: anywhere;
+}
+
+/* Ukuran poster film: 2 banding 3 */
 .article-img {
-  width: 300px;
-  height: 210px;
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 150px;
+  aspect-ratio: 2 / 3;
   object-fit: cover;
+}
+
+@media (max-width: 575px) {
+  .article-img {
+    width: 96px;
+  }
+}
+
+/* Enter yang diketik user tetap jadi baris baru */
+.review-text {
+  white-space: pre-line;
+}
+
+/* ---------- Bintang ---------- */
+
+.stars {
+  color: var(--star);
+  letter-spacing: 2px;
+}
+
+.star-picker {
+  display: inline-flex;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.star-picker label {
+  padding-right: 4px;
+  color: #adb5bd;
+  cursor: pointer;
+}
+
+/* Bintang yang dipilih, dan semua bintang sebelum dia, ikut nyala */
+.star-picker label:has(input:checked),
+.star-picker label:has(~ label input:checked),
+.star-picker label:hover,
+.star-picker label:has(~ label:hover) {
+  color: var(--star);
+}
+
+.star-picker label:has(input:focus-visible) {
+  outline: 2px solid var(--emerald);
+  border-radius: 4px;
 }
 
 .footer {
@@ -52,6 +111,16 @@
   background-color: var(--emerald);
   color: white;
   font-size: 2.5rem;
+}
+
+.avatar-small {
+  width: 32px;
+  height: 32px;
+  font-size: 0.9rem;
+}
+
+#user-avatar {
+  text-decoration: none;
 }
 
 main {

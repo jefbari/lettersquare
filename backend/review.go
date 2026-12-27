@@ -17,15 +17,17 @@ import (
 )
 
 type reviewResponse struct {
-	ID      uint      `json:"id"`
-	Title   string    `json:"title"`
-	Content string    `json:"content"`
-	Image   string    `json:"image"`
-	Author  string    `json:"author"`
-	Time    time.Time `json:"time"`
-	IsMine  bool      `json:"isMine"`
-	Likes   int       `json:"likes"`
-	Liked   bool      `json:"liked"` // udah di-like sama user yang lagi login
+	ID          uint      `json:"id"`
+	Title       string    `json:"title"`
+	Content     string    `json:"content"`
+	Image       string    `json:"image"`
+	Rating      int       `json:"rating"` // 0 kalau belum ada rating
+	Author      string    `json:"author"`
+	AuthorPhoto string    `json:"authorPhoto"`
+	Time        time.Time `json:"time"`
+	IsMine      bool      `json:"isMine"`
+	Likes       int       `json:"likes"`
+	Liked       bool      `json:"liked"` // udah di-like sama user yang lagi login
 }
 
 func (app *App) listReviews(c echo.Context) error {
@@ -76,15 +78,17 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 	result := []reviewResponse{}
 	for _, review := range reviews {
 		result = append(result, reviewResponse{
-			ID:      review.ID,
-			Title:   review.Title,
-			Content: review.Content,
-			Image:   uploadURL(review.ImageName),
-			Author:  review.User.Name,
-			Time:    review.CreatedAt,
-			IsMine:  user != nil && user.ID == review.UserID,
-			Likes:   likes[review.ID],
-			Liked:   liked[review.ID],
+			ID:          review.ID,
+			Title:       review.Title,
+			Content:     review.Content,
+			Image:       uploadURL(review.ImageName),
+			Rating:      review.Rating,
+			Author:      review.User.Name,
+			AuthorPhoto: uploadURL(review.User.PhotoName),
+			Time:        review.CreatedAt,
+			IsMine:      user != nil && user.ID == review.UserID,
+			Likes:       likes[review.ID],
+			Liked:       liked[review.ID],
 		})
 	}
 	return result, nil
@@ -102,6 +106,11 @@ func (app *App) createReview(c echo.Context) error {
 		return fail(c, http.StatusBadRequest, "bad_content")
 	}
 
+	rating, err := strconv.Atoi(c.FormValue("rating"))
+	if err != nil || rating < 1 || rating > 5 {
+		return fail(c, http.StatusBadRequest, "bad_rating")
+	}
+
 	imageName, err := app.optionalImage(c, "image", resizePoster)
 	if err != nil {
 		return err
@@ -110,7 +119,7 @@ func (app *App) createReview(c echo.Context) error {
 		return fail(c, http.StatusBadRequest, "no_poster")
 	}
 
-	review := Review{UserID: user.ID, Title: title, Content: content, ImageName: imageName}
+	review := Review{UserID: user.ID, Title: title, Content: content, Rating: rating, ImageName: imageName}
 	if err := app.DB.Create(&review).Error; err != nil {
 		app.removeImage(imageName)
 		return err

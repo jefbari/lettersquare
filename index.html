@@ -33,6 +33,14 @@
             <a class="nav-link" href="#settings" data-calm="Preferences">Settings</a>
           </li>
         </ul>
+        <div class="ms-auto py-2 py-lg-0">
+          <a id="login-link" href="#login" class="btn btn-success btn-sm">Login</a>
+          <div id="user-info" class="d-none d-flex align-items-center gap-2">
+            <a href="#profile" id="user-avatar" aria-label="Profile"></a>
+            <span class="text-break"><span data-calm="Welcome back,">Login as</span> <strong id="user-name"></strong></span>
+            <button id="logout-button" type="button" class="btn btn-outline-danger btn-sm" data-calm="See you soon">Sayonara!</button>
+          </div>
+        </div>
       </div>
     </div>
   </nav>
@@ -46,9 +54,9 @@
     <img src="logo.jpeg" alt="logo LetterSquare" class="img-fluid">
   </header>
 
-  <section class="px-5 mt-4">
+  <section class="px-3 px-md-5 mt-4">
     <div id="login-message" class="alert alert-warning text-center">
-      <a href="#login-section" class="alert-link" data-calm="Please login first,">Ew Login first</a> <span data-calm="we would love to meet you">we don't know you</span>
+      <a href="#login" class="alert-link" data-calm="Please login first,">Ew Login first</a> <span data-calm="we would love to meet you">we don't know you</span>
     </div>
     <div id="publish-area" class="d-none">
     <div class="d-grid gap-2">
@@ -60,6 +68,16 @@
               <label for="review-title" class="form-label" data-calm="The movie you watched">Movie title</label>
               <input type="text" class="form-control" id="review-title" maxlength="150" placeholder="Let Tarantino Know" data-calm-placeholder="Any movie is welcome">
             </div>
+            <fieldset class="mb-3">
+              <legend class="form-label fs-6 mb-0" data-calm="How did it feel?">Your Verdict</legend>
+              <div class="star-picker">
+                <label title="1/5"><input type="radio" name="rating" value="1" class="visually-hidden" aria-label="1 / 5">★</label>
+                <label title="2/5"><input type="radio" name="rating" value="2" class="visually-hidden" aria-label="2 / 5">★</label>
+                <label title="3/5"><input type="radio" name="rating" value="3" class="visually-hidden" aria-label="3 / 5">★</label>
+                <label title="4/5"><input type="radio" name="rating" value="4" class="visually-hidden" aria-label="4 / 5">★</label>
+                <label title="5/5"><input type="radio" name="rating" value="5" class="visually-hidden" aria-label="5 / 5">★</label>
+              </div>
+            </fieldset>
             <div class="mb-3">
               <label for="review-image" class="form-label">Poster</label>
               <input type="file" class="form-control" id="review-image" accept="image/jpeg,image/png,image/webp" aria-describedby="imageHelp">
@@ -75,17 +93,15 @@
     </div>
     </section>
 
-  <section id="article-section" class="p-5">
+  <section id="article-section" class="px-3 px-md-5 py-5">
     <h3 data-calm="Kind Words from Our Community">The Critics Have Spoken</h3>
     <div id="list-error" class="alert alert-danger d-none" role="alert"></div>
     <div id="article-list"></div>
   </section>
-  
-  <section id="login-section" class="px-5 mt-4">
-    <div id="user-info" class="d-none">
-      <p><span data-calm="Welcome back,">Login as</span> <strong id="user-name"></strong></p>
-      <button id="logout-button" type="button" class="btn btn-outline-danger" data-calm="See you soon">Sayonara!</button>
-    </div>
+  </div>
+
+  <div id="page-login" class="d-none">
+  <section class="px-3 px-md-5 mt-4">
     <div id="auth-forms">
     <form id="login-form">
       <h3 data-calm="Welcome Back">Login</h3>
@@ -130,7 +146,7 @@
   </div>
 
   <div id="page-oscar" class="d-none">
-    <section class="px-5 mt-4">
+    <section class="px-3 px-md-5 mt-4">
       <h3 data-calm="Movies People Are Enjoying">And The Oscar Goes To...</h3>
       <p class="text-body-secondary" data-calm="Gathered from what our community has been watching lately.">Ranked by how many critics couldn't shut up about it.</p>
 
@@ -154,10 +170,10 @@
   </div>
 
   <div id="page-profile" class="d-none">
-    <section class="px-5 mt-4">
+    <section class="px-3 px-md-5 mt-4">
       <h3 data-calm="Your Profile">The Critic Behind The Chaos</h3>
       <div id="profile-guest" class="alert alert-warning text-center">
-        <a href="#login-section" class="alert-link" data-calm="Please login first,">No login, no profile.</a> <span data-calm="then your profile will be here for you">Fix that.</span>
+        <a href="#login" class="alert-link" data-calm="Please login first,">No login, no profile.</a> <span data-calm="then your profile will be here for you">Fix that.</span>
       </div>
 
       <div id="profile-content" class="d-none">
@@ -201,7 +217,7 @@
   </div>
 
   <div id="page-settings" class="d-none">
-    <section class="px-5 mt-4">
+    <section class="px-3 px-md-5 mt-4">
       <h3 data-calm="Your Preferences">Director's Controls</h3>
 
       <div class="border rounded px-4 py-3 mb-3">

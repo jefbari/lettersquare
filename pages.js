@@ -43,8 +43,15 @@ function applyTone() {
 
 // Halaman dipilih dari bagian # di alamat, misalnya localhost:8080/#oscar
 function showPage() {
-  let pages = ["oscar", "profile", "settings"]
+  let pages = ["login", "oscar", "profile", "settings"]
   let name = location.hash.replace("#", "")
+
+  // Udah login, jadi nggak perlu lihat form login lagi
+  if (name === "login" && user !== null) {
+    location.hash = ""
+    return
+  }
+
   let current = pages.includes(name) ? name : "home"
 
   for (let page of ["home", ...pages]) {
@@ -67,11 +74,7 @@ function showPage() {
     menu.hide()
   }
 
-  if (name === "login-section") {
-    document.getElementById("login-section").scrollIntoView()
-  } else {
-    window.scrollTo(0, 0)
-  }
+  window.scrollTo(0, 0)
 
   if (current === "oscar") {
     loadOscar()
@@ -114,30 +117,20 @@ function renderOscar() {
     }
 
     html += `
-      <div class="card mb-3">
-        <div class="row g-0">
-          <div class="col-md-2">${posterImage(movie)}</div>
-          <div class="col-md-10">
-            <div class="card-body">
-              <span class="badge badge-emerald mb-2">${isPinned ? escapeHTML(t("handPicked")) : "#" + rank}</span>
-              <h5 class="card-title">${escapeHTML(movie.title)}</h5>
-              <p class="card-text text-body-secondary">${escapeHTML(t("reviewers", { count: movie.reviewers }))}</p>
-              ${topReview(movie.topReview)}
-              ${unpinButton(i)}
-            </div>
-          </div>
+      <div class="card movie-card mb-3">
+        ${posterImage(movie)}
+        <div class="card-body">
+          <span class="badge badge-emerald mb-2">${isPinned ? escapeHTML(t("handPicked")) : "#" + rank}</span>
+          <h5 class="card-title mb-1">${escapeHTML(movie.title)}</h5>
+          ${starRating(movie.rating)}
+          <p class="card-text text-body-secondary mb-2">${escapeHTML(t("reviewers", { count: movie.reviewers }))}</p>
+          ${topReview(movie.topReview)}
+          ${unpinButton(i)}
         </div>
       </div>
     `
   }
   list.innerHTML = html
-}
-
-function posterImage(movie) {
-  if (movie.image === "") {
-    return ""
-  }
-  return `<img src="${escapeHTML(movie.image)}" alt="Poster ${escapeHTML(movie.title)}" loading="lazy" class="img-fluid rounded-start article-img">`
 }
 
 function topReview(review) {
@@ -147,7 +140,7 @@ function topReview(review) {
   return `
     <div class="top-review ps-3 mb-3">
       <strong>${escapeHTML(t("topReview"))} (♥ ${review.likes})</strong>
-      <p class="mb-1 text-break">${escapeHTML(review.content)}</p>
+      <p class="mb-1 review-text">${escapeHTML(review.content)}</p>
       <small class="text-body-secondary">${escapeHTML(t("byline", { author: review.author, time: formatTime(review.time) }))}</small>
     </div>
   `
@@ -158,7 +151,7 @@ function unpinButton(pos) {
   if (movies[pos].pinId === 0 || user === null || !user.isAdmin) {
     return ""
   }
-  return `<button class="btn btn-outline-danger" onclick="unpinMovie(${pos})">${escapeHTML(t("unpin"))}</button>`
+  return `<button class="btn btn-sm btn-outline-danger" onclick="unpinMovie(${pos})">${escapeHTML(t("unpin"))}</button>`
 }
 
 async function unpinMovie(pos) {
@@ -298,7 +291,7 @@ document.getElementById("logout-all-button").addEventListener("click", async fun
     showAuthForm("login")
     renderLogin()
     await loadArticles()
-    location.hash = "#login-section"
+    location.hash = "#login"
   } catch (error) {
     handleError("settings-error", error)
   }

@@ -21,6 +21,7 @@ var messages = map[string]message{
 	"email_taken":      {"This email already has a seat. Login instead.", "This email is already with us. You are welcome to login."},
 	"bad_title":        {"Name the movie. 150 characters max.", "Please add the movie title, up to 150 characters."},
 	"bad_content":      {"Even silent films say something. Write 1 to 5000 characters.", "Please share a few words, up to 5000 characters."},
+	"bad_rating":       {"Pick 1 to 5 stars. Sitting on the fence is not a rating.", "Please choose between 1 and 5 stars."},
 	"no_poster":        {"No poster, no premiere.", "Please add a poster to go with your review."},
 	"review_not_found": {"That review never made it to the screen.", "We couldn't find that review. It may have been removed."},
 	"not_your_review":  {"Not your review, not your cut.", "This review belongs to someone else, so it stays as it is."},

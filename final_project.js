@@ -79,7 +79,7 @@ function handleError(id, error) {
     user = null
     renderLogin()
     showError("login-error", t("sessionExpired"))
-    location.hash = "#login-section"
+    location.hash = "#login"
     return
   }
   showError(id, error.message)
@@ -119,10 +119,12 @@ async function afterLogin() {
   registerForm.reset()
   document.getElementById("Password").type = "password"
   renderLogin()
+  location.hash = "" // balik ke halaman utama
   await loadArticles()
 }
 
 async function handleLogout() {
+  location.hash = ""
   try {
     await callAPI("POST", "/api/logout")
   } catch (error) {
@@ -144,7 +146,8 @@ function renderLogin() {
   document.getElementById("publish-area").classList.toggle("d-none", !isLoggedIn)
   document.getElementById("user-info").classList.toggle("d-none", !isLoggedIn)
   document.getElementById("login-message").classList.toggle("d-none", isLoggedIn)
-  document.getElementById("auth-forms").classList.toggle("d-none", isLoggedIn)
+  document.getElementById("login-link").classList.toggle("d-none", isLoggedIn)
+  document.getElementById("user-avatar").innerHTML = isLoggedIn ? smallAvatar(user.name, user.photo) : ""
   document.getElementById("user-name").textContent = isLoggedIn ? user.name : ""
   renderProfile()
   document.getElementById("setting-account").classList.toggle("d-none", !isLoggedIn)
@@ -222,7 +225,7 @@ async function toggleLike(pos, button) {
   let article = articles[pos]
 
   if (user === null) {
-    location.hash = "#login-section"
+    location.hash = "#login"
     return
   }
 
@@ -242,9 +245,10 @@ async function handleSubmit() {
   let title = titleInput.value.trim()
   let content = textarea.value.trim()
   let image = imageInput.files[0]
+  let rating = form.elements.rating.value // "" kalau belum milih bintang
 
   showError("review-error", "")
-  if (title === "" || content === "" || !image) {
+  if (title === "" || content === "" || rating === "" || !image) {
     showError("review-error", t("fillEverything"))
     return
   }
@@ -260,6 +264,7 @@ async function handleSubmit() {
   let data = new FormData()
   data.append("title", title)
   data.append("content", content)
+  data.append("rating", rating)
   data.append("image", image)
 
   // Tombol dimatiin dulu supaya review nggak ke-post dua kali
@@ -314,30 +319,55 @@ function render() {
   let html = ""
   for (let i = 0; i < articles.length; i++) {
     html += `
-      <div class="card mb-3">
-        <div class="row g-0">
-          <div class="col-md-2">
-            <img src="${escapeHTML(articles[i].image)}" alt="Poster ${escapeHTML(articles[i].title)}" loading="lazy" class="img-fluid rounded-start article-img">
+      <div class="card movie-card mb-3">
+        ${posterImage(articles[i])}
+        <div class="card-body">
+          <h5 class="card-title mb-1">${escapeHTML(articles[i].title)}</h5>
+          ${starRating(articles[i].rating)}
+          <div class="d-flex align-items-center gap-2 my-2">
+            ${smallAvatar(articles[i].author, articles[i].authorPhoto)}
+            <small class="text-body-secondary">
+              ${escapeHTML(t("byline", { author: articles[i].author, time: formatTime(articles[i].time) }))}
+            </small>
           </div>
-          <div class="col-md-10">
-            <div class="card-body">
-              <h5 class="card-title">${escapeHTML(articles[i].title)}</h5>
-              <p class="card-text">
-                <small class="text-body-secondary">
-                  ${escapeHTML(t("byline", { author: articles[i].author, time: formatTime(articles[i].time) }))}
-                </small>
-              </p>
-              <p class="card-text" id="content-${i}">${escapeHTML(getPreview(articles[i].content))}</p>
-              ${likeButton(i)}
-              ${readMoreButton(i)}
-              ${deleteButton(i)}
-            </div>
+          <p class="card-text review-text" id="content-${i}">${escapeHTML(getPreview(articles[i].content))}</p>
+          <div class="d-flex flex-wrap gap-2">
+            ${likeButton(i)}
+            ${readMoreButton(i)}
+            ${deleteButton(i)}
           </div>
         </div>
       </div>
     `
   }
   container.innerHTML = html
+}
+
+// Dipakai di halaman utama dan Oscar Page
+function posterImage(item) {
+  if (item.image === "") {
+    return ""
+  }
+  return `<img src="${escapeHTML(item.image)}" alt="Poster ${escapeHTML(item.title)}" loading="lazy" class="article-img">`
+}
+
+// Rating rata-rata bisa desimal: bintangnya dibuletin, angkanya tetap ditulis
+function starRating(rating) {
+  if (rating === 0) {
+    return `<small class="text-body-secondary">${escapeHTML(t("noRating"))}</small>`
+  }
+  let full = Math.round(rating)
+  let number = Number.isInteger(rating) ? rating : rating.toFixed(1)
+  return `<div><span class="stars" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5 - full)}</span> <small>${number}/5</small></div>`
+}
+
+// Kalau nggak ada foto, yang tampil huruf pertama namanya
+function smallAvatar(name, photo) {
+  if (photo !== "") {
+    return `<img src="${escapeHTML(photo)}" alt="" class="avatar avatar-small">`
+  }
+  let initial = Array.from(name)[0].toUpperCase()
+  return `<span class="avatar avatar-initial avatar-small" aria-hidden="true">${escapeHTML(initial)}</span>`
 }
 
 function getPreview(content) {
@@ -352,13 +382,13 @@ function readMoreButton(pos) {
   if (articles[pos].content.length <= MAX_PREVIEW) {
     return ""
   }
-  return `<button class="btn btn-info text-light" onclick="toggleReadMore(${pos}, this)">${t("readMore")}</button>`
+  return `<button class="btn btn-sm btn-outline-secondary" onclick="toggleReadMore(${pos}, this)">${t("readMore")}</button>`
 }
 
 function likeButton(pos) {
   let article = articles[pos]
   let style = article.liked ? "btn-success" : "btn-outline-secondary"
-  return `<button class="btn ${style}" aria-pressed="${article.liked}" aria-label="Like, ${article.likes}" onclick="toggleLike(${pos}, this)">♥ ${article.likes}</button>`
+  return `<button class="btn btn-sm ${style}" aria-pressed="${article.liked}" aria-label="Like, ${article.likes}" onclick="toggleLike(${pos}, this)">♥ ${article.likes}</button>`
 }
 
 // Tombol cuma muncul di review milik sendiri. Backend tetap ngecek lagi.
@@ -366,7 +396,7 @@ function deleteButton(pos) {
   if (!articles[pos].isMine) {
     return ""
   }
-  return `<button class="btn btn-danger" onclick="deleteArticle(${pos})">${t("delete")}</button>`
+  return `<button class="btn btn-sm btn-outline-danger" onclick="deleteArticle(${pos})">${t("delete")}</button>`
 }
 
 function toggleReadMore(pos, button) {

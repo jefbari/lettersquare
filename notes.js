@@ -82,6 +82,7 @@ const TEXTS = {
   submit: { sharp: "Submit", calm: "Share" },
   noReviews: { sharp: "No reviews yet. Everyone's a critic, until the page is blank.", calm: "It's quiet here for now. Your review would be a lovely start." },
   byline: { sharp: "by {author}, published at: {time}", calm: "shared by {author} on {time}" },
+  noRating: { sharp: "No stars yet", calm: "Not rated yet" },
   readMore: { sharp: "Read More", calm: "Continue reading" },
   showLess: { sharp: "Show Less", calm: "Show less" },
   delete: { sharp: "Delete", calm: "Remove" },

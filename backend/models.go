@@ -31,6 +31,7 @@ type Review struct {
 	User      User
 	Title     string `gorm:"not null"`
 	Content   string `gorm:"not null"`
+	Rating    int    `gorm:"not null;default:0"` // 1 sampai 5. 0 = review lama, belum ada rating
 	ImageName string `gorm:"not null"`
 	CreatedAt time.Time
 }

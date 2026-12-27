@@ -18,6 +18,7 @@ type oscarMovie struct {
 	Title     string          `json:"title"`
 	Image     string          `json:"image"`
 	Reviewers int             `json:"reviewers"`
+	Rating    float64         `json:"rating"`    // rata-rata, 0 kalau belum ada rating
 	PinID     uint            `json:"pinId"`     // 0 kalau bukan pilihan admin
 	TopReview *reviewResponse `json:"topReview"` // null kalau belum ada yang dapet like
 }
@@ -44,6 +45,7 @@ func (app *App) listOscar(c echo.Context) error {
 
 	movies := map[string]*oscarMovie{}
 	reviewers := map[string]map[uint]bool{} // satu orang dihitung sekali per film
+	ratings := map[string]map[uint]int{}    // rating terbaru tiap orang per film
 	pinned := []*oscarMovie{}
 	trending := []*oscarMovie{}
 
@@ -52,6 +54,7 @@ func (app *App) listOscar(c echo.Context) error {
 		key := titleKey(pin.Title)
 		movies[key] = movie
 		reviewers[key] = map[uint]bool{}
+		ratings[key] = map[uint]int{}
 		pinned = append(pinned, movie)
 	}
 
@@ -62,6 +65,7 @@ func (app *App) listOscar(c echo.Context) error {
 			movie = &oscarMovie{Title: review.Title}
 			movies[key] = movie
 			reviewers[key] = map[uint]bool{}
+			ratings[key] = map[uint]int{}
 			trending = append(trending, movie)
 		}
 		if movie.Image == "" {
@@ -71,10 +75,19 @@ func (app *App) listOscar(c echo.Context) error {
 		reviewers[key][review.UserID] = true
 		movie.Reviewers = len(reviewers[key])
 
+		// Review diurutin dari yang terbaru, jadi yang pertama ketemu yang dipakai
+		if _, counted := ratings[key][review.UserID]; !counted && review.Rating > 0 {
+			ratings[key][review.UserID] = review.Rating
+		}
+
 		likes := responses[i].Likes
 		if likes > 0 && (movie.TopReview == nil || likes > movie.TopReview.Likes) {
 			movie.TopReview = &responses[i]
 		}
+	}
+
+	for key, movie := range movies {
+		movie.Rating = average(ratings[key])
 	}
 
 	sort.SliceStable(trending, func(a, b int) bool {
@@ -149,6 +162,17 @@ func (app *App) hasReview(title string) (bool, error) {
 		}
 	}
 	return false, nil
+}
+
+func average(ratings map[uint]int) float64 {
+	if len(ratings) == 0 {
+		return 0
+	}
+	total := 0
+	for _, rating := range ratings {
+		total += rating
+	}
+	return float64(total) / float64(len(ratings))
 }
 
 // titleKey bikin "Kill Bill" dan " kill  BILL " dianggap film yang sama

@@ -36,16 +36,19 @@ type Movie struct {
 	FetchedAt  time.Time `gorm:"not null"`
 }
 
+// Satu user cuma punya satu review per film. Yang jaga database-nya langsung,
+// jadi tetap aman walau tombolnya kepencet dua kali. Review lama (MovieID 0) nggak kena.
 type Review struct {
 	ID        uint `gorm:"primaryKey"`
-	MovieID   uint `gorm:"not null;default:0"` // 0 = review lama, judul dan posternya dari user
-	UserID    uint `gorm:"not null;index"`
+	MovieID   uint `gorm:"not null;default:0;uniqueIndex:idx_reviews_user_movie,priority:2,where:movie_id > 0"` // 0 = review lama, judul dan posternya dari user
+	UserID    uint `gorm:"not null;index;uniqueIndex:idx_reviews_user_movie,priority:1,where:movie_id > 0"`
 	User      User
 	Title     string `gorm:"not null"`
 	Content   string `gorm:"not null"`
 	Rating    int    `gorm:"not null;default:0"` // 1 sampai 5. 0 = review lama, belum ada rating
 	ImageName string `gorm:"not null"`
 	CreatedAt time.Time
+	EditedAt  *time.Time // kosong kalau belum pernah diedit
 }
 
 // Like: satu user cuma bisa like satu review sekali

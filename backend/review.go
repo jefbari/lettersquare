@@ -18,6 +18,7 @@ import (
 
 type reviewResponse struct {
 	ID          uint      `json:"id"`
+	MovieID     uint      `json:"movieId"` // 0 buat review lama
 	Title       string    `json:"title"`
 	Year        string    `json:"year"` // "" buat review lama
 	Content     string    `json:"content"`
@@ -26,6 +27,7 @@ type reviewResponse struct {
 	Author      string    `json:"author"`
 	AuthorPhoto string    `json:"authorPhoto"`
 	Time        time.Time `json:"time"`
+	Edited      bool      `json:"edited"`
 	IsMine      bool      `json:"isMine"`
 	Likes       int       `json:"likes"`
 	Liked       bool      `json:"liked"` // udah di-like sama user yang lagi login
@@ -89,6 +91,7 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 		}
 		result = append(result, reviewResponse{
 			ID:          review.ID,
+			MovieID:     review.MovieID,
 			Title:       title,
 			Year:        year,
 			Content:     review.Content,
@@ -97,6 +100,7 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 			Author:      review.User.Name,
 			AuthorPhoto: uploadURL(review.User.PhotoName),
 			Time:        review.CreatedAt,
+			Edited:      review.EditedAt != nil,
 			IsMine:      user != nil && user.ID == review.UserID,
 			Likes:       likes[review.ID],
 			Liked:       liked[review.ID],
@@ -107,15 +111,9 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 
 func (app *App) createReview(c echo.Context) error {
 	user := c.Get("user").(*User)
-	content := strings.TrimSpace(c.FormValue("content"))
-
-	if content == "" || utf8.RuneCountInString(content) > 5000 {
-		return fail(c, http.StatusBadRequest, "bad_content")
-	}
-
-	rating, err := strconv.Atoi(c.FormValue("rating"))
-	if err != nil || rating < 1 || rating > 5 {
-		return fail(c, http.StatusBadRequest, "bad_rating")
+	content, rating, err := reviewInput(c)
+	if err != nil {
+		return err
 	}
 
 	movie, err := app.pickMovie(c)
@@ -124,10 +122,49 @@ func (app *App) createReview(c echo.Context) error {
 	}
 
 	review := Review{UserID: user.ID, MovieID: movie.ID, Content: content, Rating: rating}
-	if err := app.DB.Create(&review).Error; err != nil {
+	err = app.DB.Create(&review).Error
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return fail(c, http.StatusConflict, "review_exists")
+	}
+	if err != nil {
 		return err
 	}
 	return c.JSON(http.StatusCreated, map[string]uint{"id": review.ID})
+}
+
+// editReview ganti isi dan rating. Filmnya tetap, dan like-nya nggak hilang.
+func (app *App) editReview(c echo.Context) error {
+	user := c.Get("user").(*User)
+
+	review, err := app.findReview(c)
+	if err != nil {
+		return err
+	}
+	if review.UserID != user.ID {
+		return fail(c, http.StatusForbidden, "not_your_review")
+	}
+
+	content, rating, err := reviewInput(c)
+	if err != nil {
+		return err
+	}
+	changes := map[string]any{"content": content, "rating": rating, "edited_at": time.Now()}
+	if err := app.DB.Model(review).Updates(changes).Error; err != nil {
+		return err
+	}
+	return c.NoContent(http.StatusNoContent)
+}
+
+func reviewInput(c echo.Context) (string, int, error) {
+	content := strings.TrimSpace(c.FormValue("content"))
+	if content == "" || utf8.RuneCountInString(content) > 5000 {
+		return "", 0, fail(c, http.StatusBadRequest, "bad_content")
+	}
+	rating, err := strconv.Atoi(c.FormValue("rating"))
+	if err != nil || rating < 1 || rating > 5 {
+		return "", 0, fail(c, http.StatusBadRequest, "bad_rating")
+	}
+	return content, rating, nil
 }
 
 func (app *App) deleteReview(c echo.Context) error {

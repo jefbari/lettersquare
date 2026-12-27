@@ -162,8 +162,33 @@ a.btn {
 }
 
 .navbar-brand {
-  font-family: Anton, Impact, sans-serif;
+  margin-right: 12px;
+  font: var(--head-style) 400 1.25rem/1.5 var(--font-head);
   color: var(--accent) !important;
+}
+
+.navbar-brand img {
+  width: 28px;
+  height: 28px;
+  margin-right: 8px;
+}
+
+/* Di HP kecil, tulisan tombol temanya yang turun baris, bukan menunya */
+@media (max-width: 575px) {
+  #theme-button {
+    max-width: calc(100vw - 12.5rem);
+    line-height: 1.1;
+  }
+}
+
+/* Nama dan ikon di menu ikut tema */
+html:not(.opposite) .brand-usher,
+html.opposite .brand-heckle {
+  display: none;
+}
+
+html.opposite .navbar-brand {
+  font-size: 1.5rem;
 }
 
 .notice {

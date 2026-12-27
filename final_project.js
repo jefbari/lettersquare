@@ -7,7 +7,8 @@ let user = null // null artinya belum login
 let form = document.getElementById("review-form")
 let loginForm = document.getElementById("login-form")
 let registerForm = document.getElementById("register-form")
-let reviewMovie = createMoviePicker("review-movie")
+let reviewMovie = createMoviePicker("review-movie", editIfReviewed)
+let editingId = null // null artinya lagi nulis review baru
 let textarea = document.getElementById("review-content")
 let container = document.getElementById("article-list")
 let submitButton = document.getElementById("review-submit")
@@ -27,6 +28,7 @@ registerForm.addEventListener("submit", function(event) {
   handleRegister()
 })
 
+document.getElementById("review-cancel").addEventListener("click", resetForm)
 document.getElementById("logout-button").addEventListener("click", handleLogout)
 document.getElementById("show-register").addEventListener("click", function() { showAuthForm("register") })
 document.getElementById("show-login").addEventListener("click", function() { showAuthForm("login") })
@@ -131,9 +133,7 @@ async function handleLogout() {
     return
   }
   user = null
-  form.reset()
-  reviewMovie.reset()
-  showError("review-error", "")
+  resetForm()
   showAuthForm("login")
   renderLogin()
   await loadArticles()
@@ -241,6 +241,58 @@ async function toggleLike(pos, button) {
   }
 }
 
+// ---------- Form review: nulis baru atau edit ----------
+
+function showFormMode() {
+  let isEditing = editingId !== null
+  document.getElementById("review-form-title").textContent = t(isEditing ? "editTitle" : "writeTitle")
+  document.getElementById("review-cancel").classList.toggle("d-none", !isEditing)
+  submitButton.textContent = t(isEditing ? "save" : "submit")
+}
+
+function resetForm() {
+  editingId = null
+  form.reset()
+  reviewMovie.reset()
+  document.getElementById("review-note").classList.add("d-none")
+  showError("review-error", "")
+  showFormMode()
+}
+
+function startEdit(pos) {
+  let article = articles[pos]
+  resetForm()
+  editingId = article.id
+  textarea.value = article.content
+  form.elements.rating.value = article.rating
+  reviewMovie.lock({ title: article.title, year: article.year, poster: article.image })
+  showFormMode()
+  bootstrap.Collapse.getOrCreateInstance(form, { toggle: false }).show()
+  form.scrollIntoView()
+  textarea.focus({ preventScroll: true })
+}
+
+// Satu orang satu review per film. Kalau udah pernah, form-nya pindah ke mode edit.
+function editIfReviewed(movie) {
+  let pos = articles.findIndex(function(article) { return article.isMine && article.movieId === movie.id })
+  if (pos === -1) {
+    return
+  }
+  // Yang udah telanjur diketik jangan sampai hilang
+  let draft = textarea.value
+  let rating = form.elements.rating.value
+  startEdit(pos)
+  if (draft.trim() !== "") {
+    textarea.value = draft
+  }
+  if (rating !== "") {
+    form.elements.rating.value = rating
+  }
+  let note = document.getElementById("review-note")
+  note.textContent = t("alreadyReviewed")
+  note.classList.remove("d-none")
+}
+
 async function handleSubmit() {
   let content = textarea.value.trim()
   let movie = reviewMovie.getMovie()
@@ -252,12 +304,15 @@ async function handleSubmit() {
     return
   }
 
-  if (!await askConfirm("post", movieTitle(movie))) {
+  let isEditing = editingId !== null
+  if (!isEditing && !await askConfirm("post", movieTitle(movie))) {
     return
   }
 
   let data = new FormData()
-  data.append("movieId", movie.id)
+  if (!isEditing) {
+    data.append("movieId", movie.id)
+  }
   data.append("content", content)
   data.append("rating", rating)
 
@@ -265,15 +320,14 @@ async function handleSubmit() {
   submitButton.disabled = true
   submitButton.textContent = t("sending")
   try {
-    await callAPI("POST", "/api/reviews", data)
-    form.reset()
-    reviewMovie.reset()
+    await callAPI(isEditing ? "PUT" : "POST", isEditing ? `/api/reviews/${editingId}` : "/api/reviews", data)
+    resetForm()
     await loadArticles()
   } catch (error) {
     handleError("review-error", error)
   }
   submitButton.disabled = false
-  submitButton.textContent = t("submit")
+  showFormMode()
 }
 
 async function deleteArticle(pos) {
@@ -285,6 +339,9 @@ async function deleteArticle(pos) {
 
   try {
     await callAPI("DELETE", `/api/reviews/${article.id}`)
+    if (editingId === article.id) {
+      resetForm()
+    }
     await loadArticles()
   } catch (error) {
     handleError("list-error", error)
@@ -322,13 +379,14 @@ function render() {
           <div class="d-flex align-items-center gap-2 my-2">
             ${smallAvatar(articles[i].author, articles[i].authorPhoto)}
             <small class="text-body-secondary">
-              ${escapeHTML(t("byline", { author: articles[i].author, time: formatTime(articles[i].time) }))}
+              ${escapeHTML(t("byline", { author: articles[i].author, time: formatTime(articles[i].time) }))}${articles[i].edited ? " · " + escapeHTML(t("edited")) : ""}
             </small>
           </div>
           <p class="card-text review-text" id="content-${i}">${escapeHTML(getPreview(articles[i].content))}</p>
           <div class="d-flex flex-wrap gap-2">
             ${likeButton(i)}
             ${readMoreButton(i)}
+            ${editButton(i)}
             ${deleteButton(i)}
           </div>
         </div>
@@ -385,7 +443,14 @@ function likeButton(pos) {
   return `<button class="btn btn-sm btn-like ${style}" aria-pressed="${article.liked}" aria-label="Like, ${article.likes}" onclick="toggleLike(${pos}, this)">♥ ${article.likes}</button>`
 }
 
-// Tombol cuma muncul di review milik sendiri. Backend tetap ngecek lagi.
+// Tombol edit dan hapus cuma muncul di review milik sendiri. Backend tetap ngecek lagi.
+function editButton(pos) {
+  if (!articles[pos].isMine) {
+    return ""
+  }
+  return `<button class="btn btn-sm btn-outline-secondary" onclick="startEdit(${pos})">${t("edit")}</button>`
+}
+
 function deleteButton(pos) {
   if (!articles[pos].isMine) {
     return ""
@@ -412,6 +477,7 @@ function toggleReadMore(pos, button) {
 // ---------- Jalan pas halaman pertama dibuka ----------
 
 async function start() {
+  showFormMode()
   applyTone() // sebelum nunggu backend, supaya teksnya nggak kedip
   try {
     user = await callAPI("GET", "/api/me")

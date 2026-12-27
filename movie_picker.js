@@ -3,7 +3,8 @@
 
 const SEARCH_DELAY = 400 // nunggu user berhenti ngetik, supaya hemat permintaan ke TMDB
 
-function createMoviePicker(id) {
+// onChoose dipanggil waktu user milih film dari daftar
+function createMoviePicker(id, onChoose = function() {}) {
   let box = document.getElementById(id)
   let input = box.querySelector("input")
   let status = box.querySelector(".movie-status")
@@ -49,6 +50,7 @@ function createMoviePicker(id) {
     chosen = movie
     show()
     chosenBox.querySelector("button").focus()
+    onChoose(movie)
   }
 
   function show() {
@@ -63,7 +65,15 @@ function createMoviePicker(id) {
   }
 
   function reset() {
+    chosenBox.querySelector("button").classList.remove("d-none")
     chosen = null
+    show()
+  }
+
+  // Dipakai waktu edit: filmnya kelihatan, tapi nggak bisa diganti
+  function lock(movie) {
+    chosenBox.querySelector("button").classList.add("d-none")
+    chosen = movie
     show()
   }
 
@@ -82,7 +92,7 @@ function createMoviePicker(id) {
     input.focus()
   })
 
-  return { reset: reset, getMovie: function() { return chosen } }
+  return { reset: reset, lock: lock, getMovie: function() { return chosen } }
 }
 
 function movieLabel(movie) {

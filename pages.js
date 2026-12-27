@@ -267,10 +267,10 @@ function setTheme(opposite) {
   let root = document.documentElement
   localStorage.setItem(THEME_KEY, opposite ? "opposite" : "normal")
   root.classList.add("play") // animasi logo cuma jalan kalau tema diganti, bukan tiap buka halaman
-  root.classList.toggle("opposite", opposite)
-  root.dataset.bsTheme = opposite ? "light" : "dark"
+  showBrand(opposite)
   oppositeSwitch.checked = opposite
   applyTone()
+  showFormMode()
   render()
   renderOscar()
 }
@@ -296,8 +296,7 @@ document.getElementById("logout-all-button").addEventListener("click", async fun
   try {
     await callAPI("POST", "/api/logout-all")
     user = null
-    form.reset()
-    reviewMovie.reset()
+    resetForm()
     showAuthForm("login")
     renderLogin()
     await loadArticles()

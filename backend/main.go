@@ -171,6 +171,7 @@ func (app *App) routes() *echo.Echo {
 	api.GET("/reviews", app.listReviews)
 	api.POST("/reviews", app.createReview, app.requireLogin, postLimiter)
 	api.GET("/movies/search", app.searchMovies, app.requireLogin, searchLimiter)
+	api.PUT("/reviews/:id", app.editReview, app.requireLogin, limitPerUser(1.0/10, 20))
 	api.DELETE("/reviews/:id", app.deleteReview, app.requireLogin)
 	api.PUT("/reviews/:id/like", app.likeReview, app.requireLogin)
 	api.DELETE("/reviews/:id/like", app.unlikeReview, app.requireLogin)
@@ -186,8 +187,11 @@ func (app *App) routes() *echo.Echo {
 	// File frontend didaftarin satu-satu. Jangan sajikan satu folder penuh,
 	// nanti .git dan database ikut bisa dibuka orang.
 	e.GET("/", app.frontendFile("index.html"))
-	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js", "movie_picker.js", "tmdb-logo.svg"} {
+	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js", "movie_picker.js", "tmdb-logo.svg", "manifest.json"} {
 		e.GET("/"+name, app.frontendFile(name))
+	}
+	for _, name := range []string{"heckle-32.png", "heckle-180.png", "heckle-192.png", "heckle-512.png", "usher-32.png", "usher-192.png"} {
+		e.GET("/icons/"+name, app.frontendFile("icons/"+name))
 	}
 
 	return e

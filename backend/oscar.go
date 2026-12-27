@@ -23,7 +23,7 @@ type oscarMovie struct {
 	TopReview *reviewResponse `json:"topReview"` // null kalau belum ada yang dapet like
 }
 
-// listOscar: pilihan admin di atas, lalu film dengan reviewer terbanyak
+// listOscar: pilihan admin di atas, lalu film dengan rata-rata rating tertinggi
 func (app *App) listOscar(c echo.Context) error {
 	user, err := app.currentUser(c)
 	if err != nil {
@@ -98,7 +98,11 @@ func (app *App) listOscar(c echo.Context) error {
 		movie.Rating = average(ratings[key])
 	}
 
+	// Rating seri: yang reviewer-nya lebih banyak menang. Masih seri: yang review-nya paling baru.
 	sort.SliceStable(trending, func(a, b int) bool {
+		if trending[a].Rating != trending[b].Rating {
+			return trending[a].Rating > trending[b].Rating
+		}
 		return trending[a].Reviewers > trending[b].Reviewers
 	})
 	if len(trending) > maxTrending {

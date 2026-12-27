@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/labstack/echo/v4"
@@ -220,10 +222,10 @@ func TestReviews(t *testing.T) {
 
 func TestStaticFiles(t *testing.T) {
 	_, e := newTestApp(t)
-	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js", "/movie_picker.js", "/tmdb-logo.svg"} {
+	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js", "/movie_picker.js", "/tmdb-logo.svg", "/manifest.json", "/icons/heckle-32.png", "/icons/usher-192.png"} {
 		wantStatus(t, sendJSON(e, "GET", path, "", nil), http.StatusOK)
 	}
-	for _, path := range []string{"/.git/config", "/backend/main.go", "/backend/data/lettersquare.db", "/uploads/..%2Fmain.go", "/uploads/..", "/tmdb-key.txt", "/backend/tmdb-key.txt"} {
+	for _, path := range []string{"/.git/config", "/backend/main.go", "/backend/data/lettersquare.db", "/uploads/..%2Fmain.go", "/uploads/..", "/icons/", "/icons/..%2Findex.html", "/tmdb-key.txt", "/backend/tmdb-key.txt"} {
 		wantStatus(t, sendJSON(e, "GET", path, "", nil), http.StatusNotFound)
 	}
 }
@@ -259,9 +261,9 @@ func TestLikesAndOscar(t *testing.T) {
 	}{
 		{"24", "5", budi},  // review 1
 		{"24", "2", siti},  // review 2, film yang sama
-		{"680", "1", budi}, // review 3
-		{"680", "1", budi}, // review 4, orang yang sama dihitung sekali
-		{"680", "4", budi}, // review 5
+		{"680", "4", budi}, // review 3
+		{"496", "4", budi}, // review 4
+		{"496", "4", siti}, // review 5
 	} {
 		wantStatus(t, postReview(t, e, review.movieID, review.rating, review.cookie), http.StatusCreated)
 	}
@@ -274,17 +276,17 @@ func TestLikesAndOscar(t *testing.T) {
 	wantStatus(t, sendJSON(e, "PUT", "/api/reviews/2/like", "", siti), http.StatusNoContent)
 
 	movies := getOscar(t, e)
-	if len(movies) != 2 || movies[0].Title != "Kill Bill: Vol. 1" || movies[0].Year != "2003" || movies[0].Reviewers != 2 || movies[1].Reviewers != 1 {
-		t.Fatalf("urutan trending salah: %+v", movies)
+	// Parasite 4 dari 2 orang, Pulp Fiction 4 dari 1 orang, Kill Bill (5 + 2) / 2
+	if len(movies) != 3 || movies[0].Title != "Parasite" || movies[1].Title != "Pulp Fiction" || movies[2].Title != "Kill Bill: Vol. 1" {
+		t.Fatalf("urutan rating salah: %+v", movies)
 	}
-	// Kill Bill: (5 + 2) / 2. Pulp Fiction: cuma rating terbaru dari budi yang dihitung
-	if movies[0].Rating != 3.5 || movies[1].Rating != 4 {
-		t.Fatalf("rata-rata rating salah: %v dan %v", movies[0].Rating, movies[1].Rating)
+	if movies[0].Reviewers != 2 || movies[0].Rating != 4 || movies[2].Rating != 3.5 || movies[2].Year != "2003" {
+		t.Fatalf("data film salah: %+v", movies)
 	}
-	if movies[0].TopReview == nil || movies[0].TopReview.ID != 1 || movies[0].TopReview.Likes != 2 {
-		t.Fatalf("review terbaik salah: %+v", movies[0].TopReview)
+	if movies[2].TopReview == nil || movies[2].TopReview.ID != 1 || movies[2].TopReview.Likes != 2 {
+		t.Fatalf("review terbaik salah: %+v", movies[2].TopReview)
 	}
-	if movies[1].TopReview != nil {
+	if movies[0].TopReview != nil {
 		t.Fatal("review tanpa like nggak boleh jadi yang terbaik")
 	}
 
@@ -304,8 +306,8 @@ func TestLikesAndOscar(t *testing.T) {
 	}
 	wantStatus(t, sendJSON(e, "DELETE", "/api/oscar/1", "", siti), http.StatusForbidden)
 	wantStatus(t, sendJSON(e, "DELETE", "/api/oscar/1", "", budi), http.StatusNoContent)
-	if len(getOscar(t, e)) != 2 {
-		t.Fatal("pilihan admin harusnya hilang")
+	if movies = getOscar(t, e); movies[0].Title != "Pulp Fiction" || movies[1].PinID != 0 {
+		t.Fatalf("pilihan admin harusnya hilang: %+v", movies)
 	}
 
 	wantStatus(t, sendJSON(e, "DELETE", "/api/reviews/1/like", "", siti), http.StatusNoContent)
@@ -409,13 +411,57 @@ func TestImageLimits(t *testing.T) {
 	wantStatus(t, sendJSON(e, "GET", "/uploads/"+files[0].Name(), "", nil), http.StatusOK)
 }
 
+func TestOneReviewPerMovie(t *testing.T) {
+	app, e := newTestApp(t)
+	budi := registerUser(t, e, "budi@example.com")
+	siti := registerUser(t, e, "siti@example.com")
+
+	// Dikirim barengan, tetap cuma satu yang masuk
+	var wait sync.WaitGroup
+	for range 5 {
+		wait.Go(func() { postReview(t, e, "24", "2", budi) })
+	}
+	wait.Wait()
+	if len(getReviews(t, e)) != 1 {
+		t.Fatalf("harusnya cuma ada satu review: %+v", getReviews(t, e))
+	}
+	wantStatus(t, postReview(t, e, "24", "5", siti), http.StatusCreated)
+
+	// Review lama nggak punya ID film, jadi boleh lebih dari satu
+	for range 2 {
+		noError(t, app.DB.Create(&Review{UserID: 1, Title: "Film Lama", Content: "Jadul"}).Error)
+	}
+
+	id := getReviews(t, e)[3].ID
+	path := fmt.Sprintf("/api/reviews/%d", id)
+	wantStatus(t, sendJSON(e, "PUT", path+"/like", "", siti), http.StatusNoContent)
+	edit := func(path, content, rating string, cookie *http.Cookie) *httptest.ResponseRecorder {
+		return sendForm(t, e, "PUT", path, map[string]string{"content": content, "rating": rating, "movieId": "680"}, "", nil, cookie)
+	}
+	wantStatus(t, edit(path, "Berubah pikiran", "5", nil), http.StatusUnauthorized)
+	wantStatus(t, edit(path, "Berubah pikiran", "5", siti), http.StatusForbidden)
+	wantStatus(t, edit(path, "", "5", budi), http.StatusBadRequest)
+	wantStatus(t, edit(path, "Berubah pikiran", "6", budi), http.StatusBadRequest)
+	wantStatus(t, edit("/api/reviews/999", "Berubah pikiran", "5", budi), http.StatusNotFound)
+	wantStatus(t, edit(path, "Berubah pikiran", "5", budi), http.StatusNoContent)
+
+	review := getReviews(t, e)[3]
+	if review.Content != "Berubah pikiran" || review.Rating != 5 || !review.Edited || review.Likes != 1 || review.MovieID != 24 {
+		t.Fatalf("hasil edit salah: %+v", review)
+	}
+	if getReviews(t, e)[2].Edited {
+		t.Fatal("review lain ikut kena tanda edited")
+	}
+}
+
 func TestReviewLimitPerUser(t *testing.T) {
 	_, e := newTestApp(t)
 	budi := registerUser(t, e, "budi@example.com")
 	siti := registerUser(t, e, "siti@example.com")
 
-	for range 10 {
-		wantStatus(t, postReview(t, e, "24", "4", budi), http.StatusCreated)
+	wantStatus(t, postReview(t, e, "24", "4", budi), http.StatusCreated)
+	for range 9 {
+		wantStatus(t, postReview(t, e, "24", "4", budi), http.StatusConflict)
 	}
 	wantStatus(t, postReview(t, e, "24", "4", budi), http.StatusTooManyRequests)
 	wantStatus(t, postReview(t, e, "24", "4", siti), http.StatusCreated) // akun lain nggak kena

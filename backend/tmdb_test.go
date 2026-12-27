@@ -63,7 +63,8 @@ func TestTMDBProblems(t *testing.T) {
 	if reviews := getReviews(t, e); len(reviews) != 1 || reviews[0].Title != "Kill Bill: Vol. 1" {
 		t.Fatalf("review harusnya tetap tampil: %+v", reviews)
 	}
-	wantStatus(t, postReview(t, e, "24", "4", cookie), http.StatusCreated)
+	siti := registerUser(t, e, "siti@example.com")
+	wantStatus(t, postReview(t, e, "24", "4", siti), http.StatusCreated)
 	wantStatus(t, postReview(t, e, "680", "4", cookie), http.StatusBadGateway)
 }
 

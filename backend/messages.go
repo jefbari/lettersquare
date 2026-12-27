@@ -25,6 +25,7 @@ var messages = map[string]message{
 	"tmdb_down":        {"The movie list walked off the set. Try again in a bit.", "We can't reach the movie list right now. Please try again in a moment."},
 	"bad_content":      {"Even silent films say something. Write 1 to 5000 characters.", "Please share a few words, up to 5000 characters."},
 	"bad_rating":       {"Pick 1 to 5 stars. Sitting on the fence is not a rating.", "Please choose between 1 and 5 stars."},
+	"review_exists":    {"You already heckled this one. Edit it instead.", "You have already shared your thoughts on this movie. You are welcome to edit them."},
 	"review_not_found": {"That review never made it to the screen.", "We couldn't find that review. It may have been removed."},
 	"not_your_review":  {"Not your review, not your cut.", "This review belongs to someone else, so it stays as it is."},
 	"admin_only":       {"Academy members only. You're not on the list.", "This part is kindly reserved for admins."},

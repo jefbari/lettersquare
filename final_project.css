@@ -1,46 +1,286 @@
-/* ✏️ Warna utama web. Ganti di sini, semuanya ikut berubah. */
+/* ✏️ Tampilan utama. Ganti di sini, semuanya ikut berubah.
+   :root = Heckle (tema normal), html.opposite = Usher (kebalikannya) */
 :root {
-  --emerald: #00845f;
-  --emerald-dark: #006b4d;
-  --star: #b87900;
+  --bg: #161215;
+  --card: #221c20;
+  --text: #f7f1e8;
+  --muted: #b9aeb0;
+  --line: #4a4046;
+  --accent: #f5c542;      /* tombol utama, link, logo */
+  --accent-soft: #f5c542; /* rating dan tombol like */
+  --rule: transparent;    /* garis di bawah judul bagian, cuma ada di Usher */
+  --danger: #ff9a8f;
+  --radius: 0px;
+  --font-body: "Archivo Narrow", Arial, sans-serif;
+  --font-head: Anton, Impact, sans-serif;
+  --head-style: normal;
 }
 
-.btn-success {
-  --bs-btn-bg: var(--emerald);
-  --bs-btn-border-color: var(--emerald);
-  --bs-btn-hover-bg: var(--emerald-dark);
-  --bs-btn-hover-border-color: var(--emerald-dark);
-  --bs-btn-active-bg: var(--emerald-dark);
-  --bs-btn-active-border-color: var(--emerald-dark);
-  --bs-btn-disabled-bg: var(--emerald);
-  --bs-btn-disabled-border-color: var(--emerald);
-  --bs-btn-focus-shadow-rgb: 0, 132, 95;
+html.opposite {
+  --bg: #e9edea;
+  --card: #dde3df;
+  --text: #080e17;
+  --muted: #46514f;
+  --line: #b5bfb9;
+  --accent: #0a3abd;
+  --accent-soft: #8a1c4a;
+  --rule: #8a1c4a;
+  --danger: #9a3000;
+  --radius: 22px;
+  --font-body: "EB Garamond", Georgia, serif;
+  --font-head: "EB Garamond", Georgia, serif;
+  --head-style: italic;
+}
+
+/* ---------- Bootstrap ikut warna di atas ---------- */
+
+:root,
+html.opposite {
+  --bs-body-bg: var(--bg);
+  --bs-body-color: var(--text);
+  --bs-body-font-family: var(--font-body);
+  --bs-body-font-size: 1.125rem;
+  --bs-secondary-color: var(--muted);
+  --bs-border-color: var(--line);
+  --bs-border-radius: var(--radius);
+  --bs-border-radius-sm: var(--radius);
+  --bs-border-radius-lg: var(--radius);
+  --bs-link-color: var(--accent);
+  --bs-link-hover-color: var(--accent);
+}
+
+a:not(.btn, .nav-link, .navbar-brand) {
+  color: var(--accent);
+}
+
+h1, h3, h4, h5 {
+  font-family: var(--font-head);
+  font-style: var(--head-style);
+  font-weight: 400;
+}
+
+.section-title {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.btn {
+  min-height: 44px; /* gampang dipencet di HP */
+  border-radius: var(--radius);
+}
+
+a.btn {
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-accent {
+  --bs-btn-bg: var(--accent);
+  --bs-btn-color: var(--bg);
+  --bs-btn-border-color: var(--accent);
+  --bs-btn-hover-bg: var(--text);
+  --bs-btn-hover-color: var(--bg);
+  --bs-btn-hover-border-color: var(--text);
+  --bs-btn-active-bg: var(--text);
+  --bs-btn-active-color: var(--bg);
+  --bs-btn-active-border-color: var(--text);
+  --bs-btn-disabled-bg: var(--accent);
+  --bs-btn-disabled-color: var(--bg);
+  --bs-btn-disabled-border-color: var(--accent);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--text);
+  --bs-btn-border-color: var(--muted);
+  --bs-btn-hover-bg: var(--text);
+  --bs-btn-hover-color: var(--bg);
+  --bs-btn-active-bg: var(--text);
+  --bs-btn-active-color: var(--bg);
+}
+
+.btn-outline-danger {
+  --bs-btn-color: var(--danger);
+  --bs-btn-border-color: var(--danger);
+  --bs-btn-hover-bg: var(--danger);
+  --bs-btn-hover-color: var(--bg);
+  --bs-btn-hover-border-color: var(--danger);
+  --bs-btn-active-bg: var(--danger);
+  --bs-btn-active-color: var(--bg);
+}
+
+.btn-like,
+.btn-like:hover {
+  color: var(--accent-soft);
+  border-color: var(--accent-soft);
+}
+
+.btn-like.liked {
+  color: var(--bg);
+  background-color: var(--accent-soft);
+}
+
+.btn:focus-visible,
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+
+.form-check-input:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.form-control,
+.form-select {
+  min-height: 44px;
+  border-color: var(--muted);
+  border-radius: var(--radius);
+}
+
+.form-control[type="file"] {
+  padding-block: 8px;
+}
+
+.form-control::file-selector-button {
+  padding-block: 8px;
+  margin-block: -8px;
+  color: var(--text);
+  background-color: var(--card) !important;
+}
+
+.navbar {
+  background-color: var(--card) !important;
+  border-bottom: 1px solid var(--line);
+}
+
+.navbar .nav-link {
+  color: var(--text);
+}
+
+.navbar-brand {
+  font-family: Anton, Impact, sans-serif;
+  color: var(--accent) !important;
+}
+
+.notice {
+  padding: 16px;
+  margin-bottom: 16px;
+  background-color: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* ---------- Logo ---------- */
+
+.logo {
+  position: relative;
+  display: inline-block;
+  height: 92px;
+  margin: 56px 0 16px;
+  font-style: normal;
+}
+
+.logo-name {
+  font: 76px/92px Anton, Impact, sans-serif;
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+
+.logo svg {
+  position: absolute;
+  top: 34px;
+  left: -10px;
+  width: calc(100% + 20px);
+  height: 30px;
+  overflow: visible;
+}
+
+.logo path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+
+.logo-usher {
+  position: absolute;
+  top: -38px;
+  left: 60%;
+  padding: 0 24px 0 10px;
+  font: 72px/84px "Pinyon Script", cursive;
+  color: var(--accent);
+  white-space: nowrap;
+  clip-path: inset(-20px 100% -20px -10px);
+}
+
+html.opposite .logo-name {
+  color: #a7b1ab;
+}
+
+html.opposite .logo path {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+html.opposite .logo-usher {
+  clip-path: inset(-20px -20px -20px -10px);
+}
+
+.play body { transition: background-color 0.5s, color 0.5s; }
+.play .logo-name { transition: color 0.4s; }
+.play .logo path { transition: stroke-dashoffset 0.45s ease-out; }
+.play .logo-usher { transition: clip-path 0.7s ease-out 0.4s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .play body, .play .logo-name, .play .logo path, .play .logo-usher { transition: none; }
+}
+
+.tagline {
+  margin-bottom: 20px;
+  font: var(--head-style) 400 1.875rem/1.3 var(--font-head);
 }
 
 /* ---------- Kartu review dan film ---------- */
 
 .movie-card {
   flex-direction: row;
-  overflow: hidden;
+  gap: 16px;
+  padding: 20px;
+  background-color: var(--card);
+  border-color: var(--line);
+  border-radius: var(--radius);
 }
 
 .movie-card .card-body {
   min-width: 0; /* supaya teks panjang nggak ngedorong kartunya */
+  padding: 0;
   overflow-wrap: anywhere;
+}
+
+.movie-card .card-title {
+  font: 400 1.35rem/1.3 var(--font-body);
 }
 
 /* Ukuran poster film: 2 banding 3 */
 .article-img {
   flex-shrink: 0;
   align-self: flex-start;
-  width: 150px;
+  width: 120px;
   aspect-ratio: 2 / 3;
   object-fit: cover;
+  border-radius: calc(var(--radius) / 3);
 }
 
 @media (max-width: 575px) {
   .article-img {
-    width: 96px;
+    width: 72px;
   }
 }
 
@@ -49,11 +289,11 @@
   white-space: pre-line;
 }
 
-/* ---------- Bintang ---------- */
+/* ---------- Rating ---------- */
 
-.stars {
-  color: var(--star);
-  letter-spacing: 2px;
+.rating {
+  margin-bottom: 6px;
+  color: var(--accent-soft);
 }
 
 .star-picker {
@@ -64,7 +304,8 @@
 
 .star-picker label {
   padding-right: 4px;
-  color: #adb5bd;
+  color: var(--line);
+  -webkit-text-stroke: 1px var(--muted);
   cursor: pointer;
 }
 
@@ -73,27 +314,28 @@
 .star-picker label:has(~ label input:checked),
 .star-picker label:hover,
 .star-picker label:has(~ label:hover) {
-  color: var(--star);
+  color: var(--accent-soft);
+  -webkit-text-stroke-color: var(--accent-soft);
 }
 
 .star-picker label:has(input:focus-visible) {
-  outline: 2px solid var(--emerald);
-  border-radius: 4px;
+  outline: 2px solid var(--accent);
 }
 
 .footer {
-    text-align: center;
-    background-color: var(--emerald);
-    color: rgb(232, 241, 234);
-    font-family: Arial, Helvetica, sans-serif;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
 }
 
-.badge-emerald {
-  background-color: var(--emerald);
+.badge-accent {
+  color: var(--bg);
+  background-color: var(--accent);
 }
 
 .top-review {
-  border-left: 4px solid var(--emerald);
+  border-left: 4px solid var(--line);
 }
 
 .avatar {
@@ -108,8 +350,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--emerald);
-  color: white;
+  background-color: var(--accent);
+  color: var(--bg);
   font-size: 2.5rem;
 }
 
@@ -127,19 +369,13 @@ main {
   min-height: 75vh;
 }
 
+main section {
+  max-width: 860px;
+  margin-inline: auto;
+}
+
 /* ---------- Settings ---------- */
 
 html.big-text {
   font-size: 120%;
-}
-
-/* Tema opposite: semua warna dibalik (putih jadi hitam, zamrud jadi pink).
-   Gambar dibalik dua kali supaya balik ke warna aslinya. */
-html.opposite {
-  background-color: white;
-  filter: invert(1);
-}
-
-html.opposite img {
-  filter: invert(1);
 }

@@ -1,4 +1,4 @@
-// Isi file ini: pindah halaman, bahasa, Oscar Page, Profile, dan Settings
+// Isi file ini: pindah halaman, bahasa, Red Carpet, Profile, dan Settings
 
 const THEME_KEY = "lettersquare-theme"
 const TEXT_KEY = "lettersquare-text"
@@ -22,8 +22,10 @@ function t(name, values = {}) {
   return text
 }
 
-// Tukar teks di index.html. Teks aslinya disimpan dulu biar bisa balik lagi.
+// Tukar teks di index.html, termasuk nama logo buat pembaca layar. Teks aslinya disimpan dulu biar bisa balik lagi.
 function applyTone() {
+  document.getElementById("logo").setAttribute("aria-label", isOpposite() ? "Heckle, crossed out, now Usher" : "Heckle")
+
   document.querySelectorAll("[data-calm]").forEach(function(element) {
     if (element.dataset.sharp === undefined) {
       element.dataset.sharp = element.textContent
@@ -41,9 +43,9 @@ function applyTone() {
 
 // ---------- Pindah halaman ----------
 
-// Halaman dipilih dari bagian # di alamat, misalnya localhost:8080/#oscar
+// Halaman dipilih dari bagian # di alamat, misalnya localhost:8080/#red-carpet
 function showPage() {
-  let pages = ["login", "oscar", "profile", "settings"]
+  let pages = ["login", "red-carpet", "profile", "settings"]
   let name = location.hash.replace("#", "")
 
   // Udah login, jadi nggak perlu lihat form login lagi
@@ -76,7 +78,7 @@ function showPage() {
 
   window.scrollTo(0, 0)
 
-  if (current === "oscar") {
+  if (current === "red-carpet") {
     loadOscar()
   }
   if (current === "profile") {
@@ -87,7 +89,7 @@ function showPage() {
 
 window.addEventListener("hashchange", showPage)
 
-// ---------- Oscar Page ----------
+// ---------- Red Carpet ----------
 
 async function loadOscar() {
   try {
@@ -120,9 +122,9 @@ function renderOscar() {
       <div class="card movie-card mb-3">
         ${posterImage(movie)}
         <div class="card-body">
-          <span class="badge badge-emerald mb-2">${isPinned ? escapeHTML(t("handPicked")) : "#" + rank}</span>
+          <span class="badge badge-accent mb-2">${isPinned ? escapeHTML(t("handPicked")) : "#" + rank}</span>
           <h5 class="card-title mb-1">${escapeHTML(movie.title)}</h5>
-          ${starRating(movie.rating)}
+          ${ratingText(movie.rating, "")}
           <p class="card-text text-body-secondary mb-2">${escapeHTML(t("reviewers", { count: movie.reviewers }))}</p>
           ${topReview(movie.topReview)}
           ${unpinButton(i)}
@@ -262,12 +264,21 @@ oppositeSwitch.checked = isOpposite()
 textSelect.value = localStorage.getItem(TEXT_KEY) || "normal"
 sortSelect.value = localStorage.getItem(SORT_KEY) || "newest"
 
-oppositeSwitch.addEventListener("change", function() {
-  localStorage.setItem(THEME_KEY, oppositeSwitch.checked ? "opposite" : "normal")
-  document.documentElement.classList.toggle("opposite", isOpposite())
+// Dipakai tombol di menu atas dan di Settings
+function setTheme(opposite) {
+  let root = document.documentElement
+  localStorage.setItem(THEME_KEY, opposite ? "opposite" : "normal")
+  root.classList.add("play") // animasi logo cuma jalan kalau tema diganti, bukan tiap buka halaman
+  root.classList.toggle("opposite", opposite)
+  root.dataset.bsTheme = opposite ? "light" : "dark"
+  oppositeSwitch.checked = opposite
   applyTone()
   render()
-})
+  renderOscar()
+}
+
+oppositeSwitch.addEventListener("change", function() { setTheme(oppositeSwitch.checked) })
+document.getElementById("theme-button").addEventListener("click", function() { setTheme(!isOpposite()) })
 
 textSelect.addEventListener("change", function() {
   localStorage.setItem(TEXT_KEY, textSelect.value)

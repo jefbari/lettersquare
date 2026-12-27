@@ -1,30 +1,37 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LetterSquare</title>
+    <title>Heckle</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="final_project.css">
     <script>
       // Dipasang sebelum halaman digambar, supaya temanya nggak kedip
-      document.documentElement.classList.toggle("opposite", localStorage.getItem("lettersquare-theme") === "opposite")
+      if (localStorage.getItem("lettersquare-theme") === "opposite") {
+        document.documentElement.classList.add("opposite")
+        document.documentElement.dataset.bsTheme = "light" // supaya komponen Bootstrap ikut terang
+      }
       document.documentElement.classList.toggle("big-text", localStorage.getItem("lettersquare-text") === "big")
     </script>
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg bg-body-tertiary shadow">
+    <nav class="navbar navbar-expand-lg bg-body-tertiary">
     <div class="container-fluid">
-      <a class="navbar-brand" href="#">LetterSquare</a>
+      <a class="navbar-brand" href="#">Heckle</a>
+      <button id="theme-button" type="button" class="btn btn-sm btn-outline-secondary ms-auto me-2 me-lg-0 ms-lg-3 order-lg-last" data-calm="Let the heckler back in">Call the usher</button>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
       <div class="collapse navbar-collapse" id="navbarNav">
         <ul class="navbar-nav">
           <li class="nav-item">
-            <a class="nav-link" href="#oscar" data-calm="Beloved Movies">Oscar Page</a>
+            <a class="nav-link" href="#red-carpet" data-calm="Our Guests' Favorites">The Red Carpet</a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="#profile" data-calm="Your Profile">Profile</a>
@@ -34,11 +41,11 @@
           </li>
         </ul>
         <div class="ms-auto py-2 py-lg-0">
-          <a id="login-link" href="#login" class="btn btn-success btn-sm">Login</a>
+          <a id="login-link" href="#login" class="btn btn-accent btn-sm">Login</a>
           <div id="user-info" class="d-none d-flex align-items-center gap-2">
             <a href="#profile" id="user-avatar" aria-label="Profile"></a>
             <span class="text-break"><span data-calm="Welcome back,">Login as</span> <strong id="user-name"></strong></span>
-            <button id="logout-button" type="button" class="btn btn-outline-danger btn-sm" data-calm="See you soon">Sayonara!</button>
+            <button id="logout-button" type="button" class="btn btn-outline-secondary btn-sm" data-calm="See you soon">Sayonara!</button>
           </div>
         </div>
       </div>
@@ -50,18 +57,19 @@
 
   <main>
   <div id="page-home">
-  <header>
-    <img src="logo.jpeg" alt="logo LetterSquare" class="img-fluid">
-  </header>
-
-  <section class="px-3 px-md-5 mt-4">
-    <div id="login-message" class="alert alert-warning text-center">
+  <section class="px-3 px-md-5">
+    <!-- Di tema opposite, "Heckle" dicoret dan diganti "Usher". Gayanya di final_project.css -->
+    <h1 id="logo" class="logo" role="img" aria-label="Heckle">
+      <span class="logo-name">Heckle</span>
+      <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 20 C50 8 90 24 130 12 S180 10 198 7"/></svg>
+      <span class="logo-usher">Usher</span>
+    </h1>
+    <p class="tagline" data-calm="Good evening. May we show you to your seat?">Watch it. Then heckle it.</p>
+    <div id="login-message" class="notice text-center">
       <a href="#login" class="alert-link" data-calm="Please login first,">Ew Login first</a> <span data-calm="we would love to meet you">we don't know you</span>
     </div>
     <div id="publish-area" class="d-none">
-    <div class="d-grid gap-2">
-      <button class="btn btn-success" type="button" data-bs-toggle="collapse" data-bs-target="#review-form" aria-controls="review-form" aria-expanded="false" data-calm="Share your thoughts">Publish Your Review!</button>
-    </div>
+      <button class="btn btn-accent" type="button" data-bs-toggle="collapse" data-bs-target="#review-form" aria-controls="review-form" aria-expanded="false" data-calm="Kindly share your thoughts">Post a heckle</button>
           <form id="review-form" class="collapse border rounded px-4 py-3 mt-4">
             <h3 data-calm="Share Your Review">Write Your Review</h3>
             <div class="mb-3">
@@ -88,13 +96,13 @@
               <textarea class="form-control" id="review-content" maxlength="5000" placeholder="Get it off your chest!" data-calm-placeholder="Take your time, we are listening"></textarea>
             </div>
             <div id="review-error" class="alert alert-danger d-none" role="alert"></div>
-            <button type="submit" id="review-submit" class="btn btn-success" data-calm="Share">Submit</button>
+            <button type="submit" id="review-submit" class="btn btn-accent" data-calm="Share">Submit</button>
           </form>
     </div>
     </section>
 
   <section id="article-section" class="px-3 px-md-5 py-5">
-    <h3 data-calm="Kind Words from Our Community">The Critics Have Spoken</h3>
+    <h3 class="section-title" data-calm="A few words from our guests">The critics have spoken</h3>
     <div id="list-error" class="alert alert-danger d-none" role="alert"></div>
     <div id="article-list"></div>
   </section>
@@ -116,7 +124,7 @@
         <label for="showPassword" data-calm="Show password">Show Secret</label>
       </div>
       <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
-      <button type="submit" class="btn btn-success">Login</button>
+      <button type="submit" class="btn btn-accent">Login</button>
       <button type="button" id="show-register" class="btn btn-link" data-calm="New here? You are welcome to join us">Wanna write a review? Let us know you first!</button>
     </form>
 
@@ -138,16 +146,16 @@
         <div id="passwordHelp" class="form-text" data-calm="Please use at least 8 characters, to keep you safe.">At least 8 random characters.</div>
       </div>
       <div id="register-error" class="alert alert-danger d-none" role="alert"></div>
-      <button type="submit" class="btn btn-success" data-calm="Create account">Crate Account</button>
+      <button type="submit" class="btn btn-accent" data-calm="Create account">Crate Account</button>
       <button type="button" id="show-login" class="btn btn-link" data-calm="Already have an account? Login here">I Know That's a Typo, Login Here</button>
     </form>
     </div>
   </section>
   </div>
 
-  <div id="page-oscar" class="d-none">
+  <div id="page-red-carpet" class="d-none">
     <section class="px-3 px-md-5 mt-4">
-      <h3 data-calm="Movies People Are Enjoying">And The Oscar Goes To...</h3>
+      <h3 class="section-title" data-calm="Our Guests' Favorites">The Red Carpet</h3>
       <p class="text-body-secondary" data-calm="Gathered from what our community has been watching lately.">Ranked by how many critics couldn't shut up about it.</p>
 
       <form id="pin-form" class="d-none border rounded px-4 py-3 mb-4">
@@ -161,7 +169,7 @@
           <input type="file" class="form-control" id="pin-image" accept="image/jpeg,image/png,image/webp" aria-describedby="pinHelp">
           <div id="pinHelp" class="form-text" data-calm="Optional when the movie already has a review.">Skip it if someone already reviewed the movie.</div>
         </div>
-        <button type="submit" class="btn btn-success" data-calm="Add to the list">Put it on the carpet</button>
+        <button type="submit" class="btn btn-accent" data-calm="Add to the list">Put it on the carpet</button>
       </form>
 
       <div id="oscar-error" class="alert alert-danger d-none" role="alert"></div>
@@ -171,8 +179,8 @@
 
   <div id="page-profile" class="d-none">
     <section class="px-3 px-md-5 mt-4">
-      <h3 data-calm="Your Profile">The Critic Behind The Chaos</h3>
-      <div id="profile-guest" class="alert alert-warning text-center">
+      <h3 class="section-title" data-calm="Your Profile">The Critic Behind The Chaos</h3>
+      <div id="profile-guest" class="notice text-center">
         <a href="#login" class="alert-link" data-calm="Please login first,">No login, no profile.</a> <span data-calm="then your profile will be here for you">Fix that.</span>
       </div>
 
@@ -210,7 +218,7 @@
           </div>
           <div id="profile-error" class="alert alert-danger d-none" role="alert"></div>
           <div id="profile-success" class="alert alert-success d-none" role="status"></div>
-          <button type="submit" id="profile-submit" class="btn btn-success" data-calm="Save changes">Lock it in</button>
+          <button type="submit" id="profile-submit" class="btn btn-accent" data-calm="Save changes">Lock it in</button>
         </form>
       </div>
     </section>
@@ -218,7 +226,7 @@
 
   <div id="page-settings" class="d-none">
     <section class="px-3 px-md-5 mt-4">
-      <h3 data-calm="Your Preferences">Director's Controls</h3>
+      <h3 class="section-title" data-calm="Your Preferences">Director's Controls</h3>
 
       <div class="border rounded px-4 py-3 mb-3">
         <div class="form-check form-switch">
@@ -255,7 +263,7 @@
   <br>
 
 <footer class="footer">
-  <p>copyright to LetterSquare</p>
+  <p>copyright to Heckle</p>
 </footer>
   
   <!-- Kotak konfirmasi. Teksnya diatur di notes.js -->
@@ -268,7 +276,7 @@
         <div class="modal-body text-break" id="confirm-message"></div>
         <div class="modal-footer">
           <button type="button" class="btn btn-outline-secondary" id="confirm-no" data-bs-dismiss="modal"></button>
-          <button type="button" class="btn btn-success" id="confirm-yes"></button>
+          <button type="button" class="btn btn-accent" id="confirm-yes"></button>
         </div>
       </div>
     </div>

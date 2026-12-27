@@ -44,7 +44,7 @@ type Like struct {
 	Review   Review `gorm:"constraint:OnDelete:CASCADE"` // review dihapus, like ikut kehapus
 }
 
-// Pin adalah film yang ditaruh manual sama admin di Oscar Page
+// Pin adalah film yang ditaruh manual sama admin di Red Carpet
 type Pin struct {
 	ID        uint   `gorm:"primaryKey"`
 	Title     string `gorm:"not null"`

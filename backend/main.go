@@ -67,7 +67,7 @@ func main() {
 	}
 
 	app := &App{DB: db, UploadDir: uploadDir, FrontendDir: ".."}
-	log.Println("LetterSquare jalan di http://localhost:" + port)
+	log.Println("Heckle jalan di http://localhost:" + port)
 	log.Fatal(app.routes().Start("localhost:" + port))
 }
 
@@ -167,7 +167,7 @@ func (app *App) routes() *echo.Echo {
 	// File frontend didaftarin satu-satu. Jangan sajikan satu folder penuh,
 	// nanti .git dan database ikut bisa dibuka orang.
 	e.GET("/", app.frontendFile("index.html"))
-	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js", "logo.jpeg"} {
+	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js"} {
 		e.GET("/"+name, app.frontendFile(name))
 	}
 

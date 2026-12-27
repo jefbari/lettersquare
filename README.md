@@ -1,8 +1,8 @@
-# LetterSquare
+# Heckle
 
-LetterSquare started as a fun experiment and is evolving into something bigger. A playground for creativity, experimentation, and continuous development, with the goal of becoming a platform for everyone to enjoy.
+Heckle started as a fun experiment and is evolving into something bigger. A playground for creativity, experimentation, and continuous development, with the goal of becoming a platform for everyone to enjoy.
 
-LetterSquare, web review film. Frontend HTML/CSS/JS, backend Go (Echo + GORM + SQLite).
+Heckle, web review film. Frontend HTML/CSS/JS, backend Go (Echo + GORM + SQLite).
 
 ## Cara jalanin
 
@@ -22,7 +22,7 @@ cd backend
 go run . admin email@lo.com
 ```
 
-Admin bisa naruh film manual di Oscar Page.
+Admin bisa naruh film manual di halaman Red Carpet.
 
 ## Backup dan restore
 
@@ -52,7 +52,7 @@ go test ./...
 - `notes.js`: teks konfirmasi dan teks yang muncul lewat JavaScript, versi tajem dan kalem
 - `index.html`: teks tetap. Versi kalem ada di `data-calm`
 - `backend/messages.go`: pesan error dari backend
-- `final_project.css`: warna utama (`--emerald`)
+- `final_project.css`: warna, font, dan sudut buat Heckle (`:root`) dan Usher (`html.opposite`)
 - `backend/image.go`: ukuran dan kualitas gambar
 
 Database dan gambar upload ada di `backend/data/` dan nggak ikut ke git.

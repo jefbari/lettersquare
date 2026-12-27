@@ -193,7 +193,7 @@ func TestReviews(t *testing.T) {
 
 func TestStaticFiles(t *testing.T) {
 	_, e := newTestApp(t)
-	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js", "/logo.jpeg"} {
+	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js"} {
 		wantStatus(t, sendJSON(e, "GET", path, "", nil), http.StatusOK)
 	}
 	for _, path := range []string{"/.git/config", "/backend/main.go", "/backend/data/lettersquare.db", "/uploads/..%2Fmain.go", "/uploads/.."} {

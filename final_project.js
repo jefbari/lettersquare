@@ -323,7 +323,7 @@ function render() {
         ${posterImage(articles[i])}
         <div class="card-body">
           <h5 class="card-title mb-1">${escapeHTML(articles[i].title)}</h5>
-          ${starRating(articles[i].rating)}
+          ${ratingText(articles[i].rating, articles[i].rating > 0 ? t("rating" + articles[i].rating) : "")}
           <div class="d-flex align-items-center gap-2 my-2">
             ${smallAvatar(articles[i].author, articles[i].authorPhoto)}
             <small class="text-body-secondary">
@@ -343,7 +343,7 @@ function render() {
   container.innerHTML = html
 }
 
-// Dipakai di halaman utama dan Oscar Page
+// Dipakai di halaman utama dan Red Carpet
 function posterImage(item) {
   if (item.image === "") {
     return ""
@@ -351,14 +351,13 @@ function posterImage(item) {
   return `<img src="${escapeHTML(item.image)}" alt="Poster ${escapeHTML(item.title)}" loading="lazy" class="article-img">`
 }
 
-// Rating rata-rata bisa desimal: bintangnya dibuletin, angkanya tetap ditulis
-function starRating(rating) {
+// Rating rata-rata bisa desimal dan nggak pakai label, karena label itu pendapat satu orang
+function ratingText(rating, label) {
   if (rating === 0) {
     return `<small class="text-body-secondary">${escapeHTML(t("noRating"))}</small>`
   }
-  let full = Math.round(rating)
   let number = Number.isInteger(rating) ? rating : rating.toFixed(1)
-  return `<div><span class="stars" aria-hidden="true">${"★".repeat(full)}${"☆".repeat(5 - full)}</span> <small>${number}/5</small></div>`
+  return `<p class="rating">${number}/5${label ? " · " + escapeHTML(label) : ""}</p>`
 }
 
 // Kalau nggak ada foto, yang tampil huruf pertama namanya
@@ -387,8 +386,8 @@ function readMoreButton(pos) {
 
 function likeButton(pos) {
   let article = articles[pos]
-  let style = article.liked ? "btn-success" : "btn-outline-secondary"
-  return `<button class="btn btn-sm ${style}" aria-pressed="${article.liked}" aria-label="Like, ${article.likes}" onclick="toggleLike(${pos}, this)">♥ ${article.likes}</button>`
+  let style = article.liked ? "liked" : ""
+  return `<button class="btn btn-sm btn-like ${style}" aria-pressed="${article.liked}" aria-label="Like, ${article.likes}" onclick="toggleLike(${pos}, this)">♥ ${article.likes}</button>`
 }
 
 // Tombol cuma muncul di review milik sendiri. Backend tetap ngecek lagi.
@@ -418,12 +417,12 @@ function toggleReadMore(pos, button) {
 // ---------- Jalan pas halaman pertama dibuka ----------
 
 async function start() {
+  applyTone() // sebelum nunggu backend, supaya teksnya nggak kedip
   try {
     user = await callAPI("GET", "/api/me")
   } catch {
     user = null // belum login
   }
-  applyTone()
   renderLogin()
   await loadArticles()
   showPage()

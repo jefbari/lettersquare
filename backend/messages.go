@@ -13,7 +13,7 @@ var messages = map[string]message{
 	"invalid_data":     {"That script is unreadable. Try again.", "We couldn't quite read that. Could you please try again?"},
 	"too_many_tries":   {"Too many takes. Step off the set and try again in a bit.", "Let's take a short pause. Please try again in a moment."},
 	"login_first":      {"Ew, login first. We don't know you.", "Please login first. We would love to meet you."},
-	"wrong_login":      {"Wrong email or password. Terrible casting.", "The email or password doesn't seem to match. Take your time."},
+	"wrong_login":      {"Wrong email or password. Terrible casting. Try again.", "We're so sorry, that email or password doesn't match. Please try again whenever you're ready."},
 	"wrong_password":   {"Wrong current password. Nice try, impostor.", "Your current password doesn't seem to match. No rush, please try again."},
 	"bad_name":         {"Every critic needs an alias. 50 characters max.", "Please choose a name of up to 50 characters."},
 	"bad_email":        {"That email is pure fiction. Use a real one.", "That email doesn't look quite right. Could you please check it?"},

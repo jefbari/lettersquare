@@ -22,7 +22,7 @@ const NOTES = {
     no: "Keep it"
   },
 
-  // Muncul sebelum admin nurunin film dari Oscar Page
+  // Muncul sebelum admin nurunin film dari Red Carpet
   unpin: {
     title: "Kick it off the red carpet?",
     message: "\"{judul}\" loses its spotlight. The reviews stay.",
@@ -80,9 +80,15 @@ const TEXTS = {
   imageTooBig: { sharp: "Image too big. 10 MB max, this isn't IMAX.", calm: "This image is a little too large. Please keep it under 10 MB." },
   sending: { sharp: "Rolling...", calm: "Just a moment..." },
   submit: { sharp: "Submit", calm: "Share" },
-  noReviews: { sharp: "No reviews yet. Everyone's a critic, until the page is blank.", calm: "It's quiet here for now. Your review would be a lovely start." },
-  byline: { sharp: "by {author}, published at: {time}", calm: "shared by {author} on {time}" },
+  noReviews: { sharp: "No heckles yet. Suspiciously polite in here.", calm: "It is wonderfully quiet. Would you care to begin?" },
+  byline: { sharp: "Heckled by {author} · {time}", calm: "With gratitude to {author} · {time}" },
   noRating: { sharp: "No stars yet", calm: "Not rated yet" },
+  // Label sesuai jumlah bintang
+  rating1: { sharp: "I want my evening back", calm: "Perhaps not for me" },
+  rating2: { sharp: "Watched it on 2x speed", calm: "It had its moments" },
+  rating3: { sharp: "Fine. Don't quote me", calm: "A pleasant evening" },
+  rating4: { sharp: "Annoyingly good", calm: "Truly delightful" },
+  rating5: { sharp: "Shut up and watch it", calm: "An absolute privilege" },
   readMore: { sharp: "Read More", calm: "Continue reading" },
   showLess: { sharp: "Show Less", calm: "Show less" },
   delete: { sharp: "Delete", calm: "Remove" },

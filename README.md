@@ -1,4 +1,4 @@
-# final-project
+# LetterSquare
 
 LetterSquare, web review film. Frontend HTML/CSS/JS, backend Go (Echo + GORM + SQLite).
 

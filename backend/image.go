@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"image"
 	"image/color"
@@ -16,11 +17,16 @@ import (
 
 const (
 	maxUploadBytes = 10 << 20   // 10 MB
-	maxPixels      = 50_000_000 // tolak gambar raksasa yang bisa menghabiskan memori
+	maxPixels      = 13_000_000 // 13 MP, foto HP 12 MP masih muat
+	maxImageRatio  = 5          // sisi panjang maksimal 5 kali sisi pendek
 	maxImageSide   = 800        // sisi terpanjang setelah dikecilin, dalam pixel
 	avatarSide     = 256        // foto profil, dalam pixel
 	jpegQuality    = 80
 )
+
+// imageSlot cuma muat satu, jadi gambar diproses bergantian.
+// Satu gambar butuh memori besar waktu dibuka. Kalau barengan, server kecil bisa mati.
+var imageSlot = make(chan struct{}, 1)
 
 // imageError isinya key pesan di messages.go
 type imageError string
@@ -40,7 +46,14 @@ func resizeAvatar(picture image.Image) image.Image {
 }
 
 // saveImage ngecilin gambar, ngubah jadi JPEG, lalu nyimpen dengan nama acak
-func saveImage(file *multipart.FileHeader, dir string, resize resizeFunc) (string, error) {
+func saveImage(ctx context.Context, file *multipart.FileHeader, dir string, resize resizeFunc) (string, error) {
+	select {
+	case imageSlot <- struct{}{}:
+		defer func() { <-imageSlot }()
+	case <-ctx.Done(): // user nutup halaman waktu masih antre
+		return "", ctx.Err()
+	}
+
 	source, err := file.Open()
 	if err != nil {
 		return "", err
@@ -68,6 +81,10 @@ func saveImage(file *multipart.FileHeader, dir string, resize resizeFunc) (strin
 	}
 	if config.Width*config.Height > maxPixels {
 		return "", imageError("image_resolution")
+	}
+	// Gambar yang tipis banget jadi raksasa waktu dipotong jadi kotak buat foto profil
+	if max(config.Width, config.Height) > maxImageRatio*min(config.Width, config.Height) {
+		return "", imageError("image_ratio")
 	}
 
 	// AutoOrientation: foto dari HP nggak jadi miring

@@ -32,7 +32,8 @@ var messages = map[string]message{
 	"image_too_big":    {"Image too big. 10 MB max, this isn't IMAX.", "This image is a little too large. Please keep it under 10 MB."},
 	"image_format":     {"Only JPG, PNG, or WebP make the cut.", "Please use a JPG, PNG, or WebP image."},
 	"image_broken":     {"That image is corrupted. Burn the negative.", "This image seems to be damaged. Could you please try another one?"},
-	"image_resolution": {"That resolution is way too high.", "This image has a very high resolution. A smaller one would be lovely."},
+	"image_resolution": {"That resolution is way too high. 13 megapixels max.", "This image has a very high resolution. Could you please use one of up to 13 megapixels?"},
+	"image_ratio":      {"That's a ribbon, not a picture. Crop it.", "This image is a little too long and narrow. Could you please crop it first?"},
 }
 
 // fail bikin response error. Frontend ngirim header X-Tone buat milih gaya bahasa.

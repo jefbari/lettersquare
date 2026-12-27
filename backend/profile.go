@@ -97,7 +97,7 @@ func (app *App) optionalImage(c echo.Context, field string, resize resizeFunc) (
 		return "", fail(c, http.StatusBadRequest, "invalid_data")
 	}
 
-	name, err := saveImage(file, app.UploadDir, resize)
+	name, err := saveImage(c.Request().Context(), file, app.UploadDir, resize)
 	var bad imageError
 	if errors.As(err, &bad) {
 		return "", fail(c, http.StatusBadRequest, string(bad))

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
+	"log"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -340,5 +341,52 @@ func TestRatingRequired(t *testing.T) {
 	for _, rating := range []string{"", "0", "6", "-1", "3.5", "bagus"} {
 		fields := map[string]string{"title": "Kill Bill", "content": "Keren", "rating": rating}
 		wantStatus(t, sendForm(t, e, "POST", "/api/reviews", fields, "image", pngImage(t, 10, 10), cookie), http.StatusBadRequest)
+	}
+}
+
+func TestImageLimits(t *testing.T) {
+	_, e := newTestApp(t)
+	cookie := registerUser(t, e, "budi@example.com")
+	for _, size := range []struct{ width, height, status int }{
+		{4032, 3024, http.StatusCreated},    // foto HP 12 MP
+		{500, 100, http.StatusCreated},      // pas 5 banding 1
+		{4000, 3500, http.StatusBadRequest}, // 14 MP
+		{20, 2000, http.StatusBadRequest},   // terlalu tipis
+		{2000, 20, http.StatusBadRequest},
+	} {
+		wantStatus(t, postReview(t, e, pngImage(t, size.width, size.height), cookie), size.status)
+	}
+
+	profile := map[string]string{"currentPassword": "password-tes", "name": "Budi"}
+	wantStatus(t, sendForm(t, e, "PUT", "/api/profile", profile, "photo", pngImage(t, 20, 2000), cookie), http.StatusBadRequest)
+	wantStatus(t, sendForm(t, e, "PUT", "/api/profile", profile, "photo", pngImage(t, 300, 400), cookie), http.StatusOK)
+}
+
+func TestUploadLimitPerUser(t *testing.T) {
+	_, e := newTestApp(t)
+	budi := registerUser(t, e, "budi@example.com")
+	siti := registerUser(t, e, "siti@example.com")
+
+	for range 10 {
+		wantStatus(t, postReview(t, e, pngImage(t, 10, 10), budi), http.StatusCreated)
+	}
+	wantStatus(t, postReview(t, e, pngImage(t, 10, 10), budi), http.StatusTooManyRequests)
+	wantStatus(t, postReview(t, e, pngImage(t, 10, 10), siti), http.StatusCreated) // akun lain nggak kena
+}
+
+func TestLogHidesUserData(t *testing.T) {
+	app, e := newTestApp(t)
+	var output bytes.Buffer
+	app.DB.Logger = newDBLogger(log.New(&output, "", 0))
+
+	registerUser(t, e, "budi@example.com")
+	body := `{"name":"Tester","email":"budi@example.com","password":"password-tes"}`
+	wantStatus(t, sendJSON(e, "POST", "/api/register", body, nil), http.StatusConflict)
+
+	if !strings.Contains(output.String(), "INSERT INTO") {
+		t.Fatalf("query yang gagal harusnya tetap kecatat: %q", output.String())
+	}
+	if strings.Contains(output.String(), "budi@example.com") || strings.Contains(output.String(), "$2a$") {
+		t.Fatalf("data user masuk log: %s", output.String())
 	}
 }

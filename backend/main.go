@@ -6,6 +6,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"strconv"
+	"time"
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
@@ -65,6 +68,9 @@ func main() {
 		makeAdmin(db, os.Args[2])
 		return
 	}
+
+	// Go bersih-bersih memori lebih rajin kalau mendekati batas ini, supaya muat di server 512 MB
+	debug.SetMemoryLimit(300 << 20)
 
 	app := &App{DB: db, UploadDir: uploadDir, FrontendDir: ".."}
 	log.Println("Heckle jalan di http://localhost:" + port)
@@ -142,6 +148,19 @@ func (app *App) routes() *echo.Echo {
 		},
 	})
 
+	// Tiap akun: 10 upload beruntun, lalu satu tiap 30 detik
+	uploadLimiter := middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
+		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
+			middleware.RateLimiterMemoryStoreConfig{Rate: 1.0 / 30, Burst: 10, ExpiresIn: 10 * time.Minute},
+		),
+		IdentifierExtractor: func(c echo.Context) (string, error) {
+			return strconv.Itoa(int(c.Get("user").(*User).ID)), nil
+		},
+		DenyHandler: func(c echo.Context, id string, err error) error {
+			return fail(c, http.StatusTooManyRequests, "too_many_tries")
+		},
+	})
+
 	api := e.Group("/api")
 	api.POST("/register", app.register, limiter)
 	api.POST("/login", app.login, limiter)
@@ -151,7 +170,7 @@ func (app *App) routes() *echo.Echo {
 	api.PUT("/profile", app.updateProfile, limiter, app.requireLogin)
 
 	api.GET("/reviews", app.listReviews)
-	api.POST("/reviews", app.createReview, app.requireLogin)
+	api.POST("/reviews", app.createReview, app.requireLogin, uploadLimiter)
 	api.DELETE("/reviews/:id", app.deleteReview, app.requireLogin)
 	api.PUT("/reviews/:id/like", app.likeReview, app.requireLogin)
 	api.DELETE("/reviews/:id/like", app.unlikeReview, app.requireLogin)

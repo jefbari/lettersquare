@@ -1,10 +1,12 @@
 package main
 
 import (
+	"log"
 	"time"
 
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 type User struct {
@@ -66,8 +68,19 @@ func migrate(db *gorm.DB) error {
 	return db.AutoMigrate(&User{}, &Session{}, &Review{}, &Like{}, &Pin{})
 }
 
+// newDBLogger nyatet query yang gagal atau lambat tanpa isi datanya.
+// Bawaan GORM ikut nyatet nilainya, termasuk email dan hash password.
+func newDBLogger(writer logger.Writer) logger.Interface {
+	return logger.New(writer, logger.Config{
+		SlowThreshold:             200 * time.Millisecond,
+		LogLevel:                  logger.Warn,
+		IgnoreRecordNotFoundError: true, // data nggak ketemu itu wajar, bukan error
+		ParameterizedQueries:      true,
+	})
+}
+
 func connectDB(path string) (*gorm.DB, error) {
-	db, err := gorm.Open(sqlite.Open(path+"?_foreign_keys=on"), &gorm.Config{TranslateError: true})
+	db, err := gorm.Open(sqlite.Open(path+"?_foreign_keys=on"), &gorm.Config{TranslateError: true, Logger: newDBLogger(log.Default())})
 	if err != nil {
 		return nil, err
 	}

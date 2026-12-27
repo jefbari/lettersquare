@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/labstack/echo/v4"
 	"github.com/labstack/echo/v4/middleware"
+	"golang.org/x/time/rate"
 	"gorm.io/gorm"
 )
 
@@ -20,6 +22,7 @@ type App struct {
 	DB          *gorm.DB
 	UploadDir   string
 	FrontendDir string
+	TMDB        *tmdbClient
 }
 
 const (
@@ -72,7 +75,13 @@ func main() {
 	// Go bersih-bersih memori lebih rajin kalau mendekati batas ini, supaya muat di server 512 MB
 	debug.SetMemoryLimit(300 << 20)
 
-	app := &App{DB: db, UploadDir: uploadDir, FrontendDir: ".."}
+	app := &App{DB: db, UploadDir: uploadDir, FrontendDir: "..", TMDB: newTMDB()}
+	go func() {
+		for {
+			app.refreshMovies(context.Background())
+			time.Sleep(24 * time.Hour)
+		}
+	}()
 	log.Println("Heckle jalan di http://localhost:" + port)
 	log.Fatal(app.routes().Start("localhost:" + port))
 }
@@ -148,18 +157,8 @@ func (app *App) routes() *echo.Echo {
 		},
 	})
 
-	// Tiap akun: 10 upload beruntun, lalu satu tiap 30 detik
-	uploadLimiter := middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
-		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
-			middleware.RateLimiterMemoryStoreConfig{Rate: 1.0 / 30, Burst: 10, ExpiresIn: 10 * time.Minute},
-		),
-		IdentifierExtractor: func(c echo.Context) (string, error) {
-			return strconv.Itoa(int(c.Get("user").(*User).ID)), nil
-		},
-		DenyHandler: func(c echo.Context, id string, err error) error {
-			return fail(c, http.StatusTooManyRequests, "too_many_tries")
-		},
-	})
+	postLimiter := limitPerUser(1.0/30, 10) // 10 review beruntun, lalu satu tiap 30 detik
+	searchLimiter := limitPerUser(1, 20)    // supaya jatah TMDB nggak dihabisin satu orang
 
 	api := e.Group("/api")
 	api.POST("/register", app.register, limiter)
@@ -170,7 +169,8 @@ func (app *App) routes() *echo.Echo {
 	api.PUT("/profile", app.updateProfile, limiter, app.requireLogin)
 
 	api.GET("/reviews", app.listReviews)
-	api.POST("/reviews", app.createReview, app.requireLogin, uploadLimiter)
+	api.POST("/reviews", app.createReview, app.requireLogin, postLimiter)
+	api.GET("/movies/search", app.searchMovies, app.requireLogin, searchLimiter)
 	api.DELETE("/reviews/:id", app.deleteReview, app.requireLogin)
 	api.PUT("/reviews/:id/like", app.likeReview, app.requireLogin)
 	api.DELETE("/reviews/:id/like", app.unlikeReview, app.requireLogin)
@@ -186,11 +186,27 @@ func (app *App) routes() *echo.Echo {
 	// File frontend didaftarin satu-satu. Jangan sajikan satu folder penuh,
 	// nanti .git dan database ikut bisa dibuka orang.
 	e.GET("/", app.frontendFile("index.html"))
-	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js"} {
+	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js", "movie_picker.js", "tmdb-logo.svg"} {
 		e.GET("/"+name, app.frontendFile(name))
 	}
 
 	return e
+}
+
+// limitPerUser ngebatasin per akun: burst kali beruntun, lalu rate kali per detik.
+// Dipasang setelah requireLogin.
+func limitPerUser(perSecond rate.Limit, burst int) echo.MiddlewareFunc {
+	return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
+		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
+			middleware.RateLimiterMemoryStoreConfig{Rate: perSecond, Burst: burst, ExpiresIn: 10 * time.Minute},
+		),
+		IdentifierExtractor: func(c echo.Context) (string, error) {
+			return strconv.Itoa(int(c.Get("user").(*User).ID)), nil
+		},
+		DenyHandler: func(c echo.Context, id string, err error) error {
+			return fail(c, http.StatusTooManyRequests, "too_many_tries")
+		},
+	})
 }
 
 func (app *App) frontendFile(name string) echo.HandlerFunc {

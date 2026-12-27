@@ -19,6 +19,7 @@ import (
 type reviewResponse struct {
 	ID          uint      `json:"id"`
 	Title       string    `json:"title"`
+	Year        string    `json:"year"` // "" buat review lama
 	Content     string    `json:"content"`
 	Image       string    `json:"image"`
 	Rating      int       `json:"rating"` // 0 kalau belum ada rating
@@ -75,13 +76,23 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 		}
 	}
 
+	movies, err := app.moviesByID()
+	if err != nil {
+		return nil, err
+	}
+
 	result := []reviewResponse{}
 	for _, review := range reviews {
+		title, year, poster := review.Title, "", uploadURL(review.ImageName)
+		if movie, found := movies[review.MovieID]; found {
+			title, year, poster = movie.Title, movie.Year, posterURL(movie.PosterPath, posterSize)
+		}
 		result = append(result, reviewResponse{
 			ID:          review.ID,
-			Title:       review.Title,
+			Title:       title,
+			Year:        year,
 			Content:     review.Content,
-			Image:       uploadURL(review.ImageName),
+			Image:       poster,
 			Rating:      review.Rating,
 			Author:      review.User.Name,
 			AuthorPhoto: uploadURL(review.User.PhotoName),
@@ -96,12 +107,8 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 
 func (app *App) createReview(c echo.Context) error {
 	user := c.Get("user").(*User)
-	title := strings.TrimSpace(c.FormValue("title"))
 	content := strings.TrimSpace(c.FormValue("content"))
 
-	if title == "" || utf8.RuneCountInString(title) > 150 {
-		return fail(c, http.StatusBadRequest, "bad_title")
-	}
 	if content == "" || utf8.RuneCountInString(content) > 5000 {
 		return fail(c, http.StatusBadRequest, "bad_content")
 	}
@@ -111,17 +118,13 @@ func (app *App) createReview(c echo.Context) error {
 		return fail(c, http.StatusBadRequest, "bad_rating")
 	}
 
-	imageName, err := app.optionalImage(c, "image", resizePoster)
+	movie, err := app.pickMovie(c)
 	if err != nil {
 		return err
 	}
-	if imageName == "" {
-		return fail(c, http.StatusBadRequest, "no_poster")
-	}
 
-	review := Review{UserID: user.ID, Title: title, Content: content, Rating: rating, ImageName: imageName}
+	review := Review{UserID: user.ID, MovieID: movie.ID, Content: content, Rating: rating}
 	if err := app.DB.Create(&review).Error; err != nil {
-		app.removeImage(imageName)
 		return err
 	}
 	return c.JSON(http.StatusCreated, map[string]uint{"id": review.ID})

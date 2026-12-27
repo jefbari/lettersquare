@@ -7,8 +7,7 @@ let user = null // null artinya belum login
 let form = document.getElementById("review-form")
 let loginForm = document.getElementById("login-form")
 let registerForm = document.getElementById("register-form")
-let titleInput = document.getElementById("review-title")
-let imageInput = document.getElementById("review-image")
+let reviewMovie = createMoviePicker("review-movie")
 let textarea = document.getElementById("review-content")
 let container = document.getElementById("article-list")
 let submitButton = document.getElementById("review-submit")
@@ -133,6 +132,7 @@ async function handleLogout() {
   }
   user = null
   form.reset()
+  reviewMovie.reset()
   showError("review-error", "")
   showAuthForm("login")
   renderLogin()
@@ -242,30 +242,24 @@ async function toggleLike(pos, button) {
 }
 
 async function handleSubmit() {
-  let title = titleInput.value.trim()
   let content = textarea.value.trim()
-  let image = imageInput.files[0]
+  let movie = reviewMovie.getMovie()
   let rating = form.elements.rating.value // "" kalau belum milih bintang
 
   showError("review-error", "")
-  if (title === "" || content === "" || rating === "" || !image) {
+  if (movie === null || content === "" || rating === "") {
     showError("review-error", t("fillEverything"))
     return
   }
-  if (image.size > MAX_IMAGE_BYTES) {
-    showError("review-error", t("imageTooBig"))
-    return
-  }
 
-  if (!await askConfirm("post", title)) {
+  if (!await askConfirm("post", movieTitle(movie))) {
     return
   }
 
   let data = new FormData()
-  data.append("title", title)
+  data.append("movieId", movie.id)
   data.append("content", content)
   data.append("rating", rating)
-  data.append("image", image)
 
   // Tombol dimatiin dulu supaya review nggak ke-post dua kali
   submitButton.disabled = true
@@ -273,6 +267,7 @@ async function handleSubmit() {
   try {
     await callAPI("POST", "/api/reviews", data)
     form.reset()
+    reviewMovie.reset()
     await loadArticles()
   } catch (error) {
     handleError("review-error", error)
@@ -284,7 +279,7 @@ async function handleSubmit() {
 async function deleteArticle(pos) {
   let article = articles[pos]
 
-  if (!await askConfirm("delete", article.title)) {
+  if (!await askConfirm("delete", movieTitle(article))) {
     return
   }
 
@@ -322,7 +317,7 @@ function render() {
       <div class="card movie-card mb-3">
         ${posterImage(articles[i])}
         <div class="card-body">
-          <h5 class="card-title mb-1">${escapeHTML(articles[i].title)}</h5>
+          <h5 class="card-title mb-1">${escapeHTML(movieTitle(articles[i]))}</h5>
           ${ratingText(articles[i].rating, articles[i].rating > 0 ? t("rating" + articles[i].rating) : "")}
           <div class="d-flex align-items-center gap-2 my-2">
             ${smallAvatar(articles[i].author, articles[i].authorPhoto)}
@@ -346,7 +341,7 @@ function render() {
 // Dipakai di halaman utama dan Red Carpet
 function posterImage(item) {
   if (item.image === "") {
-    return ""
+    return `<div class="article-img no-poster" aria-hidden="true"></div>`
   }
   return `<img src="${escapeHTML(item.image)}" alt="Poster ${escapeHTML(item.title)}" loading="lazy" class="article-img">`
 }

@@ -45,7 +45,7 @@ function applyTone() {
 
 // Halaman dipilih dari bagian # di alamat, misalnya localhost:8080/#red-carpet
 function showPage() {
-  let pages = ["login", "red-carpet", "profile", "settings"]
+  let pages = ["login", "red-carpet", "profile", "settings", "credits"]
   let name = location.hash.replace("#", "")
 
   // Udah login, jadi nggak perlu lihat form login lagi
@@ -123,7 +123,7 @@ function renderOscar() {
         ${posterImage(movie)}
         <div class="card-body">
           <span class="badge badge-accent mb-2">${isPinned ? escapeHTML(t("handPicked")) : "#" + rank}</span>
-          <h5 class="card-title mb-1">${escapeHTML(movie.title)}</h5>
+          <h5 class="card-title mb-1">${escapeHTML(movieTitle(movie))}</h5>
           ${ratingText(movie.rating, "")}
           <p class="card-text text-body-secondary mb-2">${escapeHTML(t("reviewers", { count: movie.reviewers }))}</p>
           ${topReview(movie.topReview)}
@@ -158,7 +158,7 @@ function unpinButton(pos) {
 
 async function unpinMovie(pos) {
   let movie = movies[pos]
-  if (!await askConfirm("unpin", movie.title)) {
+  if (!await askConfirm("unpin", movieTitle(movie))) {
     return
   }
   try {
@@ -169,25 +169,23 @@ async function unpinMovie(pos) {
   }
 }
 
+let pinMovie = createMoviePicker("pin-movie")
+
 document.getElementById("pin-form").addEventListener("submit", async function(event) {
   event.preventDefault()
-  let pinForm = event.target
-  let image = document.getElementById("pin-image").files[0]
+  let movie = pinMovie.getMovie()
 
-  if (image && image.size > MAX_IMAGE_BYTES) {
-    showError("oscar-error", t("imageTooBig"))
+  if (movie === null) {
+    showError("oscar-error", t("pickMovie"))
     return
   }
 
   let data = new FormData()
-  data.append("title", document.getElementById("pin-title").value)
-  if (image) {
-    data.append("image", image)
-  }
+  data.append("movieId", movie.id)
 
   try {
     await callAPI("POST", "/api/oscar", data)
-    pinForm.reset()
+    pinMovie.reset()
     await loadOscar()
   } catch (error) {
     handleError("oscar-error", error)
@@ -299,6 +297,7 @@ document.getElementById("logout-all-button").addEventListener("click", async fun
     await callAPI("POST", "/api/logout-all")
     user = null
     form.reset()
+    reviewMovie.reset()
     showAuthForm("login")
     renderLogin()
     await loadArticles()

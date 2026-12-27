@@ -27,8 +27,18 @@ type Session struct {
 	ExpiresAt time.Time `gorm:"not null"`
 }
 
+// Movie nyimpen data film dari TMDB. ID-nya sama dengan ID di TMDB.
+type Movie struct {
+	ID         uint      `gorm:"primaryKey;autoIncrement:false"`
+	Title      string    `gorm:"not null"`
+	Year       string    `gorm:"not null;default:''"`
+	PosterPath string    `gorm:"not null;default:''"`
+	FetchedAt  time.Time `gorm:"not null"`
+}
+
 type Review struct {
 	ID        uint `gorm:"primaryKey"`
+	MovieID   uint `gorm:"not null;default:0"` // 0 = review lama, judul dan posternya dari user
 	UserID    uint `gorm:"not null;index"`
 	User      User
 	Title     string `gorm:"not null"`
@@ -49,6 +59,7 @@ type Like struct {
 // Pin adalah film yang ditaruh manual sama admin di Red Carpet
 type Pin struct {
 	ID        uint   `gorm:"primaryKey"`
+	MovieID   uint   `gorm:"not null;default:0"` // 0 = pilihan lama, judul dan posternya dari admin
 	Title     string `gorm:"not null"`
 	TitleKey  string `gorm:"not null;uniqueIndex"`
 	ImageName string `gorm:"not null;default:''"`
@@ -65,7 +76,7 @@ func openDB(path string) (*gorm.DB, error) {
 }
 
 func migrate(db *gorm.DB) error {
-	return db.AutoMigrate(&User{}, &Session{}, &Review{}, &Like{}, &Pin{})
+	return db.AutoMigrate(&User{}, &Session{}, &Movie{}, &Review{}, &Like{}, &Pin{})
 }
 
 // newDBLogger nyatet query yang gagal atau lambat tanpa isi datanya.

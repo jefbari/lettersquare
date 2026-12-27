@@ -7,6 +7,7 @@ require (
 	github.com/labstack/echo/v4 v4.16.6
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
+	golang.org/x/time v0.15.0
 	gorm.io/driver/sqlite v1.6.0
 	gorm.io/gorm v1.31.2
 )
@@ -23,5 +24,4 @@ require (
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
-	golang.org/x/time v0.15.0 // indirect
 )

@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 	"gorm.io/gorm"
@@ -16,6 +15,7 @@ const maxTrending = 10
 
 type oscarMovie struct {
 	Title     string          `json:"title"`
+	Year      string          `json:"year"`
 	Image     string          `json:"image"`
 	Reviewers int             `json:"reviewers"`
 	Rating    float64         `json:"rating"`    // rata-rata, 0 kalau belum ada rating
@@ -43,6 +43,11 @@ func (app *App) listOscar(c echo.Context) error {
 		return err
 	}
 
+	catalog, err := app.moviesByID()
+	if err != nil {
+		return err
+	}
+
 	movies := map[string]*oscarMovie{}
 	reviewers := map[string]map[uint]bool{} // satu orang dihitung sekali per film
 	ratings := map[string]map[uint]int{}    // rating terbaru tiap orang per film
@@ -51,7 +56,10 @@ func (app *App) listOscar(c echo.Context) error {
 
 	for _, pin := range pins {
 		movie := &oscarMovie{Title: pin.Title, Image: uploadURL(pin.ImageName), PinID: pin.ID}
-		key := titleKey(pin.Title)
+		if film, found := catalog[pin.MovieID]; found {
+			movie.Title, movie.Year, movie.Image = film.Title, film.Year, posterURL(film.PosterPath, posterSize)
+		}
+		key := movieKey(pin.MovieID, pin.Title)
 		movies[key] = movie
 		reviewers[key] = map[uint]bool{}
 		ratings[key] = map[uint]int{}
@@ -59,10 +67,10 @@ func (app *App) listOscar(c echo.Context) error {
 	}
 
 	for i, review := range reviews {
-		key := titleKey(review.Title)
+		key := movieKey(review.MovieID, review.Title)
 		movie := movies[key]
 		if movie == nil {
-			movie = &oscarMovie{Title: review.Title}
+			movie = &oscarMovie{Title: responses[i].Title, Year: responses[i].Year}
 			movies[key] = movie
 			reviewers[key] = map[uint]bool{}
 			ratings[key] = map[uint]int{}
@@ -100,28 +108,13 @@ func (app *App) listOscar(c echo.Context) error {
 }
 
 func (app *App) createPin(c echo.Context) error {
-	title := strings.TrimSpace(c.FormValue("title"))
-	if title == "" || utf8.RuneCountInString(title) > 150 {
-		return fail(c, http.StatusBadRequest, "bad_title")
-	}
-
-	imageName, err := app.optionalImage(c, "image", resizePoster)
+	movie, err := app.pickMovie(c)
 	if err != nil {
 		return err
 	}
-	if imageName == "" {
-		reviewed, err := app.hasReview(title)
-		if err != nil {
-			return err
-		}
-		if !reviewed {
-			return fail(c, http.StatusBadRequest, "pin_poster")
-		}
-	}
 
-	pin := Pin{Title: title, TitleKey: titleKey(title), ImageName: imageName}
+	pin := Pin{MovieID: movie.ID, TitleKey: movieKey(movie.ID, "")}
 	if err := app.DB.Create(&pin).Error; err != nil {
-		app.removeImage(imageName)
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return fail(c, http.StatusConflict, "pin_exists")
 		}
@@ -151,19 +144,6 @@ func (app *App) deletePin(c echo.Context) error {
 	return c.NoContent(http.StatusNoContent)
 }
 
-func (app *App) hasReview(title string) (bool, error) {
-	var titles []string
-	if err := app.DB.Model(&Review{}).Pluck("title", &titles).Error; err != nil {
-		return false, err
-	}
-	for _, other := range titles {
-		if titleKey(other) == titleKey(title) {
-			return true, nil
-		}
-	}
-	return false, nil
-}
-
 func average(ratings map[uint]int) float64 {
 	if len(ratings) == 0 {
 		return 0
@@ -173,6 +153,15 @@ func average(ratings map[uint]int) float64 {
 		total += rating
 	}
 	return float64(total) / float64(len(ratings))
+}
+
+// movieKey nentuin mana yang dihitung film yang sama. Film dari TMDB pakai ID,
+// jadi typo nggak ngaruh. Review lama belum punya ID, jadi masih pakai judul.
+func movieKey(movieID uint, title string) string {
+	if movieID > 0 {
+		return "tmdb:" + strconv.Itoa(int(movieID))
+	}
+	return titleKey(title)
 }
 
 // titleKey bikin "Kill Bill" dan " kill  BILL " dianggap film yang sama

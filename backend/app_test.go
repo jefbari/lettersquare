@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"image"
 	"image/png"
+	"io"
 	"log"
 	"mime/multipart"
 	"net/http"
@@ -27,7 +28,7 @@ func newTestApp(t *testing.T) (*App, *echo.Echo) {
 		sqlDB, _ := db.DB()
 		sqlDB.Close()
 	})
-	app := &App{DB: db, UploadDir: t.TempDir(), FrontendDir: ".."}
+	app := &App{DB: db, UploadDir: t.TempDir(), FrontendDir: "..", TMDB: fakeTMDB(t)}
 	return app, app.routes()
 }
 
@@ -88,15 +89,49 @@ func sendForm(t *testing.T, e *echo.Echo, method, path string, fields map[string
 	return send(e, method, path, form.FormDataContentType(), body.Bytes(), cookie)
 }
 
-func postMovie(t *testing.T, e *echo.Echo, title, rating string, cookie *http.Cookie) {
+// fakeTMDB pura-pura jadi TMDB, jadi tes jalan tanpa token dan tanpa internet
+func fakeTMDB(t *testing.T) *tmdbClient {
 	t.Helper()
-	fields := map[string]string{"title": title, "content": "Keren", "rating": rating}
-	wantStatus(t, sendForm(t, e, "POST", "/api/reviews", fields, "image", pngImage(t, 10, 10), cookie), http.StatusCreated)
+	movies := map[string]string{
+		"24":  `{"id":24,"title":"Kill Bill: Vol. 1","release_date":"2003-10-10","poster_path":"/killbill.jpg"}`,
+		"680": `{"id":680,"title":"Pulp Fiction","release_date":"1994-09-10","poster_path":"/pulp.jpg"}`,
+		"496": `{"id":496,"title":"Parasite","release_date":"","poster_path":null}`,
+		"666": `{"id":666,"title":"Jahat","release_date":"2020-01-01","poster_path":"/x\" onerror=\"alert(1).jpg"}`,
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer token-tes" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		if r.URL.Path == "/search/movie" {
+			io.WriteString(w, `{"results":[`+movies["24"]+`,`+movies["496"]+`,`+movies["666"]+`]}`)
+			return
+		}
+		movie, found := movies[strings.TrimPrefix(r.URL.Path, "/movie/")]
+		if !found {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		io.WriteString(w, movie)
+	}))
+	t.Cleanup(server.Close)
+	return &tmdbClient{BaseURL: server.URL, Token: func() string { return "token-tes" }, HTTP: server.Client()}
 }
 
-func postReview(t *testing.T, e *echo.Echo, picture []byte, cookie *http.Cookie) *httptest.ResponseRecorder {
+func postReview(t *testing.T, e *echo.Echo, movieID, rating string, cookie *http.Cookie) *httptest.ResponseRecorder {
 	t.Helper()
-	return sendForm(t, e, "POST", "/api/reviews", map[string]string{"title": "Kill Bill", "content": "Keren", "rating": "4"}, "image", picture, cookie)
+	return sendForm(t, e, "POST", "/api/reviews", map[string]string{"movieId": movieID, "content": "Keren", "rating": rating}, "", nil, cookie)
+}
+
+func getReviews(t *testing.T, e *echo.Echo) []reviewResponse {
+	t.Helper()
+	rec := sendJSON(e, "GET", "/api/reviews", "", nil)
+	wantStatus(t, rec, http.StatusOK)
+	var reviews []reviewResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &reviews); err != nil {
+		t.Fatal(err)
+	}
+	return reviews
 }
 
 func uploads(t *testing.T, app *App) []os.DirEntry {
@@ -145,25 +180,14 @@ func TestReviews(t *testing.T) {
 	owner := registerUser(t, e, "owner@example.com")
 	other := registerUser(t, e, "other@example.com")
 
-	wantStatus(t, postReview(t, e, pngImage(t, 10, 10), nil), http.StatusUnauthorized)
-	wantStatus(t, postReview(t, e, []byte("<script>alert(1)</script>"), owner), http.StatusBadRequest)
-	wantStatus(t, postReview(t, e, make([]byte, maxUploadBytes+1), owner), http.StatusBadRequest)
-	wantStatus(t, postReview(t, e, pngImage(t, 1600, 2400), owner), http.StatusCreated)
+	wantStatus(t, postReview(t, e, "24", "4", nil), http.StatusUnauthorized)
+	for _, movieID := range []string{"", "0", "-1", "abc", "999", "99999999999"} {
+		wantStatus(t, postReview(t, e, movieID, "4", owner), http.StatusBadRequest)
+	}
 
-	files := uploads(t, app)
-	if len(files) != 1 {
-		t.Fatalf("jumlah gambar = %d, harusnya 1", len(files))
-	}
-	saved, err := os.Open(filepath.Join(app.UploadDir, files[0].Name()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer saved.Close()
-	config, format, err := image.DecodeConfig(saved)
-	if err != nil || format != "jpeg" || config.Width != 533 || config.Height != 800 {
-		t.Fatalf("gambar jadi %s %dx%d, error: %v", format, config.Width, config.Height, err)
-	}
-	wantStatus(t, sendJSON(e, "GET", "/uploads/"+files[0].Name(), "", nil), http.StatusOK)
+	// Review lama dari sebelum ada katalog, posternya masih file sendiri
+	noError(t, os.WriteFile(filepath.Join(app.UploadDir, "lama.jpg"), []byte("x"), 0o644))
+	noError(t, app.DB.Create(&Review{UserID: 1, Title: "Film Lama", Content: "Jadul", ImageName: "lama.jpg"}).Error)
 
 	for _, viewer := range []struct {
 		cookie *http.Cookie
@@ -175,7 +199,7 @@ func TestReviews(t *testing.T) {
 		if err := json.Unmarshal(rec.Body.Bytes(), &reviews); err != nil {
 			t.Fatal(err)
 		}
-		if len(reviews) != 1 || reviews[0].IsMine != viewer.isMine {
+		if len(reviews) != 1 || reviews[0].Title != "Film Lama" || reviews[0].Image != "/uploads/lama.jpg" || reviews[0].IsMine != viewer.isMine {
 			t.Fatalf("daftar review salah: %+v", reviews)
 		}
 		if strings.Contains(rec.Body.String(), "@example.com") {
@@ -194,10 +218,10 @@ func TestReviews(t *testing.T) {
 
 func TestStaticFiles(t *testing.T) {
 	_, e := newTestApp(t)
-	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js"} {
+	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js", "/movie_picker.js", "/tmdb-logo.svg"} {
 		wantStatus(t, sendJSON(e, "GET", path, "", nil), http.StatusOK)
 	}
-	for _, path := range []string{"/.git/config", "/backend/main.go", "/backend/data/lettersquare.db", "/uploads/..%2Fmain.go", "/uploads/.."} {
+	for _, path := range []string{"/.git/config", "/backend/main.go", "/backend/data/lettersquare.db", "/uploads/..%2Fmain.go", "/uploads/..", "/tmdb-key.txt", "/backend/tmdb-key.txt"} {
 		wantStatus(t, sendJSON(e, "GET", path, "", nil), http.StatusNotFound)
 	}
 }
@@ -227,11 +251,18 @@ func TestLikesAndOscar(t *testing.T) {
 	budi := registerUser(t, e, "budi@example.com")
 	siti := registerUser(t, e, "siti@example.com")
 
-	postMovie(t, e, "Kill Bill", "5", budi)    // review 1
-	postMovie(t, e, " kill  BILL ", "2", siti) // review 2, film yang sama
-	postMovie(t, e, "Pulp Fiction", "1", budi) // review 3
-	postMovie(t, e, "Pulp Fiction", "1", budi) // review 4, orang yang sama dihitung sekali
-	postMovie(t, e, "Pulp Fiction", "4", budi) // review 5
+	for _, review := range []struct {
+		movieID, rating string
+		cookie          *http.Cookie
+	}{
+		{"24", "5", budi},  // review 1
+		{"24", "2", siti},  // review 2, film yang sama
+		{"680", "1", budi}, // review 3
+		{"680", "1", budi}, // review 4, orang yang sama dihitung sekali
+		{"680", "4", budi}, // review 5
+	} {
+		wantStatus(t, postReview(t, e, review.movieID, review.rating, review.cookie), http.StatusCreated)
+	}
 
 	wantStatus(t, sendJSON(e, "PUT", "/api/reviews/1/like", "", nil), http.StatusUnauthorized)
 	wantStatus(t, sendJSON(e, "PUT", "/api/reviews/99/like", "", budi), http.StatusNotFound)
@@ -241,7 +272,7 @@ func TestLikesAndOscar(t *testing.T) {
 	wantStatus(t, sendJSON(e, "PUT", "/api/reviews/2/like", "", siti), http.StatusNoContent)
 
 	movies := getOscar(t, e)
-	if len(movies) != 2 || titleKey(movies[0].Title) != "kill bill" || movies[0].Reviewers != 2 || movies[1].Reviewers != 1 {
+	if len(movies) != 2 || movies[0].Title != "Kill Bill: Vol. 1" || movies[0].Year != "2003" || movies[0].Reviewers != 2 || movies[1].Reviewers != 1 {
 		t.Fatalf("urutan trending salah: %+v", movies)
 	}
 	// Kill Bill: (5 + 2) / 2. Pulp Fiction: cuma rating terbaru dari budi yang dihitung
@@ -255,24 +286,24 @@ func TestLikesAndOscar(t *testing.T) {
 		t.Fatal("review tanpa like nggak boleh jadi yang terbaik")
 	}
 
-	pin := func(title string, picture []byte, cookie *http.Cookie) *httptest.ResponseRecorder {
-		return sendForm(t, e, "POST", "/api/oscar", map[string]string{"title": title}, "image", picture, cookie)
+	pin := func(movieID string, cookie *http.Cookie) *httptest.ResponseRecorder {
+		return sendForm(t, e, "POST", "/api/oscar", map[string]string{"movieId": movieID}, "", nil, cookie)
 	}
-	wantStatus(t, pin("Parasite", pngImage(t, 10, 10), budi), http.StatusForbidden)
+	wantStatus(t, pin("496", budi), http.StatusForbidden)
 	makeAdmin(app.DB, "Budi@example.com")
-	wantStatus(t, pin("Parasite", nil, budi), http.StatusBadRequest)
-	wantStatus(t, pin("Parasite", pngImage(t, 10, 10), budi), http.StatusCreated)
-	wantStatus(t, pin("parasite", pngImage(t, 10, 10), budi), http.StatusConflict)
-	wantStatus(t, pin("pulp fiction", nil, budi), http.StatusCreated)
+	wantStatus(t, pin("999", budi), http.StatusBadRequest)
+	wantStatus(t, pin("496", budi), http.StatusCreated)
+	wantStatus(t, pin("496", budi), http.StatusConflict)
+	wantStatus(t, pin("680", budi), http.StatusCreated)
 
 	movies = getOscar(t, e)
-	if len(movies) != 3 || movies[0].Title != "pulp fiction" || movies[0].Image == "" || movies[1].Title != "Parasite" {
+	if len(movies) != 3 || movies[0].Title != "Pulp Fiction" || movies[0].Image == "" || movies[0].Reviewers != 1 || movies[1].Title != "Parasite" {
 		t.Fatalf("pilihan admin harusnya di atas: %+v", movies)
 	}
 	wantStatus(t, sendJSON(e, "DELETE", "/api/oscar/1", "", siti), http.StatusForbidden)
 	wantStatus(t, sendJSON(e, "DELETE", "/api/oscar/1", "", budi), http.StatusNoContent)
-	if len(uploads(t, app)) != 5 {
-		t.Fatal("poster pilihan admin harusnya ikut kehapus")
+	if len(getOscar(t, e)) != 2 {
+		t.Fatal("pilihan admin harusnya hilang")
 	}
 
 	wantStatus(t, sendJSON(e, "DELETE", "/api/reviews/1/like", "", siti), http.StatusNoContent)
@@ -339,39 +370,53 @@ func TestRatingRequired(t *testing.T) {
 	_, e := newTestApp(t)
 	cookie := registerUser(t, e, "budi@example.com")
 	for _, rating := range []string{"", "0", "6", "-1", "3.5", "bagus"} {
-		fields := map[string]string{"title": "Kill Bill", "content": "Keren", "rating": rating}
-		wantStatus(t, sendForm(t, e, "POST", "/api/reviews", fields, "image", pngImage(t, 10, 10), cookie), http.StatusBadRequest)
+		wantStatus(t, postReview(t, e, "24", rating, cookie), http.StatusBadRequest)
 	}
 }
 
 func TestImageLimits(t *testing.T) {
-	_, e := newTestApp(t)
+	app, e := newTestApp(t)
 	cookie := registerUser(t, e, "budi@example.com")
-	for _, size := range []struct{ width, height, status int }{
-		{4032, 3024, http.StatusCreated},    // foto HP 12 MP
-		{500, 100, http.StatusCreated},      // pas 5 banding 1
-		{4000, 3500, http.StatusBadRequest}, // 14 MP
-		{20, 2000, http.StatusBadRequest},   // terlalu tipis
-		{2000, 20, http.StatusBadRequest},
+	for _, photo := range []struct {
+		data   []byte
+		status int
+	}{
+		{[]byte("<script>alert(1)</script>"), http.StatusBadRequest},
+		{make([]byte, maxUploadBytes+1), http.StatusBadRequest},
+		{pngImage(t, 4000, 3500), http.StatusBadRequest}, // 14 MP
+		{pngImage(t, 20, 2000), http.StatusBadRequest},   // terlalu tipis
+		{pngImage(t, 2000, 20), http.StatusBadRequest},
+		{pngImage(t, 500, 100), http.StatusOK},   // pas 5 banding 1
+		{pngImage(t, 4032, 3024), http.StatusOK}, // foto HP 12 MP
 	} {
-		wantStatus(t, postReview(t, e, pngImage(t, size.width, size.height), cookie), size.status)
+		fields := map[string]string{"currentPassword": "password-tes", "name": "Budi"}
+		wantStatus(t, sendForm(t, e, "PUT", "/api/profile", fields, "photo", photo.data, cookie), photo.status)
 	}
 
-	profile := map[string]string{"currentPassword": "password-tes", "name": "Budi"}
-	wantStatus(t, sendForm(t, e, "PUT", "/api/profile", profile, "photo", pngImage(t, 20, 2000), cookie), http.StatusBadRequest)
-	wantStatus(t, sendForm(t, e, "PUT", "/api/profile", profile, "photo", pngImage(t, 300, 400), cookie), http.StatusOK)
+	files := uploads(t, app)
+	if len(files) != 1 {
+		t.Fatalf("jumlah gambar = %d, harusnya 1", len(files))
+	}
+	saved, err := os.Open(filepath.Join(app.UploadDir, files[0].Name()))
+	noError(t, err)
+	defer saved.Close()
+	config, format, err := image.DecodeConfig(saved)
+	if err != nil || format != "jpeg" || config.Width != avatarSide || config.Height != avatarSide {
+		t.Fatalf("gambar jadi %s %dx%d, error: %v", format, config.Width, config.Height, err)
+	}
+	wantStatus(t, sendJSON(e, "GET", "/uploads/"+files[0].Name(), "", nil), http.StatusOK)
 }
 
-func TestUploadLimitPerUser(t *testing.T) {
+func TestReviewLimitPerUser(t *testing.T) {
 	_, e := newTestApp(t)
 	budi := registerUser(t, e, "budi@example.com")
 	siti := registerUser(t, e, "siti@example.com")
 
 	for range 10 {
-		wantStatus(t, postReview(t, e, pngImage(t, 10, 10), budi), http.StatusCreated)
+		wantStatus(t, postReview(t, e, "24", "4", budi), http.StatusCreated)
 	}
-	wantStatus(t, postReview(t, e, pngImage(t, 10, 10), budi), http.StatusTooManyRequests)
-	wantStatus(t, postReview(t, e, pngImage(t, 10, 10), siti), http.StatusCreated) // akun lain nggak kena
+	wantStatus(t, postReview(t, e, "24", "4", budi), http.StatusTooManyRequests)
+	wantStatus(t, postReview(t, e, "24", "4", siti), http.StatusCreated) // akun lain nggak kena
 }
 
 func TestLogHidesUserData(t *testing.T) {

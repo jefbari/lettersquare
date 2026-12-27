@@ -19,7 +19,6 @@ const (
 	maxUploadBytes = 10 << 20   // 10 MB
 	maxPixels      = 13_000_000 // 13 MP, foto HP 12 MP masih muat
 	maxImageRatio  = 5          // sisi panjang maksimal 5 kali sisi pendek
-	maxImageSide   = 800        // sisi terpanjang setelah dikecilin, dalam pixel
 	avatarSide     = 256        // foto profil, dalam pixel
 	jpegQuality    = 80
 )
@@ -34,11 +33,6 @@ type imageError string
 func (e imageError) Error() string { return string(e) }
 
 type resizeFunc func(image.Image) image.Image
-
-// Fit cuma ngecilin, gambar yang udah kecil nggak diperbesar
-func resizePoster(picture image.Image) image.Image {
-	return imaging.Fit(picture, maxImageSide, maxImageSide, imaging.Lanczos)
-}
 
 // Foto profil dipotong jadi kotak dari tengah
 func resizeAvatar(picture image.Image) image.Image {

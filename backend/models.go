@@ -1,0 +1,69 @@
+package main
+
+import (
+	"time"
+
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+)
+
+type User struct {
+	ID           uint   `gorm:"primaryKey"`
+	Name         string `gorm:"not null"`
+	Email        string `gorm:"not null;uniqueIndex"`
+	PasswordHash string `gorm:"not null"`
+	PhotoName    string `gorm:"not null;default:''"`
+	IsAdmin      bool   `gorm:"not null;default:false"`
+	CreatedAt    time.Time
+}
+
+// Session nyatet siapa yang lagi login
+type Session struct {
+	TokenHash string `gorm:"primaryKey"`
+	UserID    uint   `gorm:"not null;index"`
+	User      User
+	ExpiresAt time.Time `gorm:"not null"`
+}
+
+type Review struct {
+	ID        uint `gorm:"primaryKey"`
+	UserID    uint `gorm:"not null;index"`
+	User      User
+	Title     string `gorm:"not null"`
+	Content   string `gorm:"not null"`
+	ImageName string `gorm:"not null"`
+	CreatedAt time.Time
+}
+
+// Like: satu user cuma bisa like satu review sekali
+type Like struct {
+	UserID   uint   `gorm:"primaryKey;autoIncrement:false"`
+	ReviewID uint   `gorm:"primaryKey;autoIncrement:false;index"`
+	User     User   `gorm:"constraint:OnDelete:CASCADE"`
+	Review   Review `gorm:"constraint:OnDelete:CASCADE"` // review dihapus, like ikut kehapus
+}
+
+// Pin adalah film yang ditaruh manual sama admin di Oscar Page
+type Pin struct {
+	ID        uint   `gorm:"primaryKey"`
+	Title     string `gorm:"not null"`
+	TitleKey  string `gorm:"not null;uniqueIndex"`
+	ImageName string `gorm:"not null;default:''"`
+	CreatedAt time.Time
+}
+
+func openDB(path string) (*gorm.DB, error) {
+	db, err := gorm.Open(sqlite.Open(path+"?_foreign_keys=on"), &gorm.Config{TranslateError: true})
+	if err != nil {
+		return nil, err
+	}
+
+	// SQLite cuma bisa ditulis satu koneksi dalam satu waktu
+	sqlDB, err := db.DB()
+	if err != nil {
+		return nil, err
+	}
+	sqlDB.SetMaxOpenConns(1)
+
+	return db, db.AutoMigrate(&User{}, &Session{}, &Review{}, &Like{}, &Pin{})
+}

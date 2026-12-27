@@ -1,3 +1,21 @@
+/* ✏️ Warna utama web. Ganti di sini, semuanya ikut berubah. */
+:root {
+  --emerald: #00845f;
+  --emerald-dark: #006b4d;
+}
+
+.btn-success {
+  --bs-btn-bg: var(--emerald);
+  --bs-btn-border-color: var(--emerald);
+  --bs-btn-hover-bg: var(--emerald-dark);
+  --bs-btn-hover-border-color: var(--emerald-dark);
+  --bs-btn-active-bg: var(--emerald-dark);
+  --bs-btn-active-border-color: var(--emerald-dark);
+  --bs-btn-disabled-bg: var(--emerald);
+  --bs-btn-disabled-border-color: var(--emerald);
+  --bs-btn-focus-shadow-rgb: 0, 132, 95;
+}
+
 .article-img {
   width: 300px;
   height: 210px;
@@ -6,7 +24,53 @@
 
 .footer {
     text-align: center;
-    background-color: rgb(7, 121, 7);
+    background-color: var(--emerald);
     color: rgb(232, 241, 234);
     font-family: Arial, Helvetica, sans-serif;
+}
+
+.badge-emerald {
+  background-color: var(--emerald);
+}
+
+.top-review {
+  border-left: 4px solid var(--emerald);
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--emerald);
+  color: white;
+  font-size: 2.5rem;
+}
+
+main {
+  min-height: 75vh;
+}
+
+/* ---------- Settings ---------- */
+
+html.big-text {
+  font-size: 120%;
+}
+
+/* Tema opposite: semua warna dibalik (putih jadi hitam, zamrud jadi pink).
+   Gambar dibalik dua kali supaya balik ke warna aslinya. */
+html.opposite {
+  background-color: white;
+  filter: invert(1);
+}
+
+html.opposite img {
+  filter: invert(1);
 }

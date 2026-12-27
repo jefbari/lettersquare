@@ -7,6 +7,11 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="final_project.css">
+    <script>
+      // Dipasang sebelum halaman digambar, supaya temanya nggak kedip
+      document.documentElement.classList.toggle("opposite", localStorage.getItem("lettersquare-theme") === "opposite")
+      document.documentElement.classList.toggle("big-text", localStorage.getItem("lettersquare-text") === "big")
+    </script>
 </head>
 
 <body>
@@ -19,100 +24,242 @@
       <div class="collapse navbar-collapse" id="navbarNav">
         <ul class="navbar-nav">
           <li class="nav-item">
-            <a class="nav-link" href="#">Oscar Page</a>
+            <a class="nav-link" href="#oscar" data-calm="Beloved Movies">Oscar Page</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#">Profile</a>
+            <a class="nav-link" href="#profile" data-calm="Your Profile">Profile</a>
           </li>
            <li class="nav-item">
-            <a class="nav-link" href="#">Settings</a>
+            <a class="nav-link" href="#settings" data-calm="Preferences">Settings</a>
           </li>
         </ul>
       </div>
     </div>
   </nav>
 
+  <!-- ✏️ CUSTOM: teks biasa dipakai di tema normal,
+       teks di data-calm="..." dipakai di tema opposite -->
+
+  <main>
+  <div id="page-home">
   <header>
-    <img src="logo.jpeg" alt="logo LetterSquare">
+    <img src="logo.jpeg" alt="logo LetterSquare" class="img-fluid">
   </header>
 
   <section class="px-5 mt-4">
-    <div class="d-grid gap-2">
-      <button class="btn btn-success" type="button">Publish Your Review!</button>
+    <div id="login-message" class="alert alert-warning text-center">
+      <a href="#login-section" class="alert-link" data-calm="Please login first,">Ew Login first</a> <span data-calm="we would love to meet you">we don't know you</span>
     </div>
-          <form class="border rounded px-4 py-3 mt-4">
-            <h3>Write Your Review</h3>
+    <div id="publish-area" class="d-none">
+    <div class="d-grid gap-2">
+      <button class="btn btn-success" type="button" data-bs-toggle="collapse" data-bs-target="#review-form" aria-controls="review-form" aria-expanded="false" data-calm="Share your thoughts">Publish Your Review!</button>
+    </div>
+          <form id="review-form" class="collapse border rounded px-4 py-3 mt-4">
+            <h3 data-calm="Share Your Review">Write Your Review</h3>
             <div class="mb-3">
-              <label class="form-label">Movie title</label>
-              <input type="text" class="form-control" placeholder="Let Tarantino Know">
+              <label for="review-title" class="form-label" data-calm="The movie you watched">Movie title</label>
+              <input type="text" class="form-control" id="review-title" maxlength="150" placeholder="Let Tarantino Know" data-calm-placeholder="Any movie is welcome">
             </div>
             <div class="mb-3">
-              <label class="form-label">Poster</label>
-              <input type="text" class="form-control" placeholder="We hope the official one">
+              <label for="review-image" class="form-label">Poster</label>
+              <input type="file" class="form-control" id="review-image" accept="image/jpeg,image/png,image/webp" aria-describedby="imageHelp">
+              <div id="imageHelp" class="form-text" data-calm="JPG, PNG, or WebP, up to 10 MB. We will gently resize it for you.">JPG, PNG, or WebP, 10 MB max. We handle the final cut.</div>
             </div>
             <div class="mb-3">
-              <label class="form-label">Your Thought!</label>
-              <textarea class="form-control" placeholder="Get it off your chest!"></textarea>
+              <label for="review-content" class="form-label" data-calm="Your thoughts">Your Thought!</label>
+              <textarea class="form-control" id="review-content" maxlength="5000" placeholder="Get it off your chest!" data-calm-placeholder="Take your time, we are listening"></textarea>
             </div>
-            <button type="submit" class="btn btn-success">Submit</button>
+            <div id="review-error" class="alert alert-danger d-none" role="alert"></div>
+            <button type="submit" id="review-submit" class="btn btn-success" data-calm="Share">Submit</button>
           </form>
+    </div>
     </section>
 
   <section id="article-section" class="p-5">
-    <h3>People Review</h3>
-    <div class="card mb-3">
-      <div class="row g-0">
-        <div class="col-md-2">
-          <img src="https://placehold.co/800x600" class="img-fluid rounded-start article-img">
-        </div>
-        <div class="col-md-10">
-          <div class="card-body">
-            <h5 class="card-title">Movie Review</h5>
-            <p class="card-text"><small class="text-body-secondary">published at: 12/07/2024 14:33</small></p>
-            <p class="card-text">Lorem ipsum dolor sit amet consectetur adipisicing elit. Quod optio omnis deleniti mollitia voluptatem repellendus, debitis ducimus consectetur error atque autem asperiores nisi ratione quos corporis beatae minima sapiente consequuntur!</p>
-            <button class="btn btn-info text-light">Read More</button>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="card mb-3">
-      <div class="row g-0">
-        <div class="col-md-2">
-          <img src="https://placehold.co/800x600" class="img-fluid rounded-start article-img">
-        </div>
-        <div class="col-md-10">
-          <div class="card-body">
-            <h5 class="card-title">Movie Review</h5>
-            <p class="card-text"><small class="text-body-secondary">published at: 24/04/2026 14:33</small></p>
-            <p class="card-text">Lorem ipsum dolor sit amet consectetur adipisicing elit. Quod optio omnis deleniti mollitia voluptatem repellendus, debitis ducimus consectetur error atque autem asperiores nisi ratione quos corporis beatae minima sapiente consequuntur!</p>
-            <button class="btn btn-info text-light">Read More</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <h3 data-calm="Kind Words from Our Community">The Critics Have Spoken</h3>
+    <div id="list-error" class="alert alert-danger d-none" role="alert"></div>
+    <div id="article-list"></div>
   </section>
   
-  <section class="px-5 mt-4">
-    <form>
+  <section id="login-section" class="px-5 mt-4">
+    <div id="user-info" class="d-none">
+      <p><span data-calm="Welcome back,">Login as</span> <strong id="user-name"></strong></p>
+      <button id="logout-button" type="button" class="btn btn-outline-danger" data-calm="See you soon">Sayonara!</button>
+    </div>
+    <div id="auth-forms">
+    <form id="login-form">
+      <h3 data-calm="Welcome Back">Login</h3>
       <div class="mb-3">
         <label for="exampleInputEmail1" class="form-label">Email address</label>
-        <input type="email" class="form-control" id="exampleInputEmail1" aria-describedby="emailHelp">
-        <div id="emailHelp" class="form-text">We'll never share your email with anyone else.</div>
+        <input type="email" class="form-control" id="exampleInputEmail1" autocomplete="email" required>
       </div>
       <div class="mb-3">
-        <label for="Password" class="form-label">Password</label>
-        <input type="password" class="form-control" id="Password">
-        <input type="checkbox" id="Password" onclick="myFunction()"> Show Password
+        <label for="Password" class="form-label" data-calm="Password">Secret Character</label>
+        <input type="password" class="form-control" id="Password" autocomplete="current-password" required>
+        <input type="checkbox" id="showPassword" onclick="myFunction()">
+        <label for="showPassword" data-calm="Show password">Show Secret</label>
       </div>
-      <button type="submit" class="btn btn-success">Submit</button>
+      <div id="login-error" class="alert alert-danger d-none" role="alert"></div>
+      <button type="submit" class="btn btn-success">Login</button>
+      <button type="button" id="show-register" class="btn btn-link" data-calm="New here? You are welcome to join us">Wanna write a review? Let us know you first!</button>
     </form>
+
+    <form id="register-form" class="d-none">
+      <h3 data-calm="Join Us">Join Form</h3>
+      <div class="mb-3">
+        <label for="register-name" class="form-label" data-calm="Your name">Alias</label>
+        <input type="text" class="form-control" id="register-name" maxlength="50" autocomplete="name" aria-describedby="nameHelp" required>
+        <div id="nameHelp" class="form-text" data-calm="This name will appear beside your reviews.">Are you sure wanna pick this as your alias?</div>
+      </div>
+      <div class="mb-3">
+        <label for="register-email" class="form-label">Email address</label>
+        <input type="email" class="form-control" id="register-email" autocomplete="email" aria-describedby="emailHelp" required>
+        <div id="emailHelp" class="form-text" data-calm="Your email stays private with us.">Your email just for us. we promise.</div>
+      </div>
+      <div class="mb-3">
+        <label for="register-password" class="form-label">Password</label>
+        <input type="password" class="form-control" id="register-password" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="passwordHelp" required>
+        <div id="passwordHelp" class="form-text" data-calm="Please use at least 8 characters, to keep you safe.">At least 8 random characters.</div>
+      </div>
+      <div id="register-error" class="alert alert-danger d-none" role="alert"></div>
+      <button type="submit" class="btn btn-success" data-calm="Create account">Crate Account</button>
+      <button type="button" id="show-login" class="btn btn-link" data-calm="Already have an account? Login here">I Know That's a Typo, Login Here</button>
+    </form>
+    </div>
   </section>
+  </div>
+
+  <div id="page-oscar" class="d-none">
+    <section class="px-5 mt-4">
+      <h3 data-calm="Movies People Are Enjoying">And The Oscar Goes To...</h3>
+      <p class="text-body-secondary" data-calm="Gathered from what our community has been watching lately.">Ranked by how many critics couldn't shut up about it.</p>
+
+      <form id="pin-form" class="d-none border rounded px-4 py-3 mb-4">
+        <h5 data-calm="Recommend a movie (admin)">Roll out the red carpet (admin only)</h5>
+        <div class="mb-3">
+          <label for="pin-title" class="form-label">Movie title</label>
+          <input type="text" class="form-control" id="pin-title" maxlength="150" required>
+        </div>
+        <div class="mb-3">
+          <label for="pin-image" class="form-label">Poster</label>
+          <input type="file" class="form-control" id="pin-image" accept="image/jpeg,image/png,image/webp" aria-describedby="pinHelp">
+          <div id="pinHelp" class="form-text" data-calm="Optional when the movie already has a review.">Skip it if someone already reviewed the movie.</div>
+        </div>
+        <button type="submit" class="btn btn-success" data-calm="Add to the list">Put it on the carpet</button>
+      </form>
+
+      <div id="oscar-error" class="alert alert-danger d-none" role="alert"></div>
+      <div id="oscar-list"></div>
+    </section>
+  </div>
+
+  <div id="page-profile" class="d-none">
+    <section class="px-5 mt-4">
+      <h3 data-calm="Your Profile">The Critic Behind The Chaos</h3>
+      <div id="profile-guest" class="alert alert-warning text-center">
+        <a href="#login-section" class="alert-link" data-calm="Please login first,">No login, no profile.</a> <span data-calm="then your profile will be here for you">Fix that.</span>
+      </div>
+
+      <div id="profile-content" class="d-none">
+        <div class="d-flex align-items-center gap-4 my-4">
+          <img id="profile-photo" class="avatar d-none" alt="Profile photo">
+          <div id="profile-initial" class="avatar avatar-initial" aria-hidden="true"></div>
+          <div class="text-break">
+            <h4 id="profile-name" class="mb-1"></h4>
+            <p id="profile-email" class="mb-1"></p>
+            <p class="mb-0 text-body-secondary">Password: ••••••••</p>
+          </div>
+        </div>
+
+        <form id="profile-form" class="border rounded px-4 py-3">
+          <h5 data-calm="Update Your Profile">Rewrite Your Character</h5>
+          <div class="mb-3">
+            <label for="profile-photo-input" class="form-label" data-calm="Profile photo">Headshot</label>
+            <input type="file" class="form-control" id="profile-photo-input" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <div class="mb-3">
+            <label for="profile-name-input" class="form-label" data-calm="Your name">New alias</label>
+            <input type="text" class="form-control" id="profile-name-input" maxlength="50" autocomplete="nickname" required>
+          </div>
+          <div class="mb-3">
+            <label for="profile-new-password" class="form-label">New password</label>
+            <input type="password" class="form-control" id="profile-new-password" minlength="8" maxlength="72" autocomplete="new-password" aria-describedby="newPasswordHelp">
+            <div id="newPasswordHelp" class="form-text" data-calm="You may leave this empty to keep your current password.">Leave it empty if the old one still slaps.</div>
+          </div>
+          <hr>
+          <div class="mb-3">
+            <label for="profile-current-password" class="form-label">Current password</label>
+            <input type="password" class="form-control" id="profile-current-password" autocomplete="current-password" aria-describedby="currentPasswordHelp" required>
+            <div id="currentPasswordHelp" class="form-text" data-calm="We ask for this to keep your account safe.">Prove it's really you. No stunt doubles.</div>
+          </div>
+          <div id="profile-error" class="alert alert-danger d-none" role="alert"></div>
+          <div id="profile-success" class="alert alert-success d-none" role="status"></div>
+          <button type="submit" id="profile-submit" class="btn btn-success" data-calm="Save changes">Lock it in</button>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <div id="page-settings" class="d-none">
+    <section class="px-5 mt-4">
+      <h3 data-calm="Your Preferences">Director's Controls</h3>
+
+      <div class="border rounded px-4 py-3 mb-3">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" role="switch" id="setting-opposite" aria-describedby="oppositeHelp">
+          <label class="form-check-label" for="setting-opposite" data-calm="Opposite theme">Opposite theme</label>
+        </div>
+        <div id="oppositeHelp" class="form-text" data-calm="Everything is softer here. Turn this off to return to the original.">Flips every color, and our attitude. Yes, we can be nice.</div>
+      </div>
+
+      <div class="border rounded px-4 py-3 mb-3">
+        <label for="setting-text" class="form-label">Text size</label>
+        <select id="setting-text" class="form-select">
+          <option value="normal" data-calm="Normal">Normal</option>
+          <option value="big" data-calm="Larger, easier on the eyes">Big, for the back row</option>
+        </select>
+      </div>
+
+      <div class="border rounded px-4 py-3 mb-3">
+        <label for="setting-sort" class="form-label" data-calm="Show reviews by">Review order</label>
+        <select id="setting-sort" class="form-select">
+          <option value="newest" data-calm="Newest first">Fresh off the press</option>
+          <option value="likes" data-calm="Most loved first">Crowd favorites</option>
+        </select>
+      </div>
+
+      <div id="setting-account" class="d-none border rounded px-4 py-3 mb-3">
+        <p data-calm="You can sign out from every device here, including this one.">Logged in on your ex's laptop? Kick everyone out, including you.</p>
+        <div id="settings-error" class="alert alert-danger d-none" role="alert"></div>
+        <button type="button" id="logout-all-button" class="btn btn-outline-danger" data-calm="Sign out from all devices">Clear the theater</button>
+      </div>
+    </section>
+  </div>
+  </main>
   <br>
 
 <footer class="footer">
   <p>copyright to LetterSquare</p>
 </footer>
   
+  <!-- Kotak konfirmasi. Teksnya diatur di notes.js -->
+  <div class="modal" id="confirm-modal" tabindex="-1" aria-labelledby="confirm-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="confirm-title"></h5>
+        </div>
+        <div class="modal-body text-break" id="confirm-message"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" id="confirm-no" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn btn-success" id="confirm-yes"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="notes.js"></script>
+  <script src="pages.js"></script>
   <script src="final_project.js"></script>
 </body>
 </html>

@@ -27,8 +27,9 @@ const (
 )
 
 var (
-	errNoKey         = errors.New("token TMDB belum diisi di backend/" + tmdbKeyFile)
+	errNoKey         = errors.New("kunci TMDB belum diisi di backend/" + tmdbKeyFile)
 	errMovieNotFound = errors.New("film nggak ada di TMDB")
+	apiKeyPattern    = regexp.MustCompile(`^[0-9a-f]{32}$`) // API Key pendek. Selain itu dianggap Read Access Token
 	posterPattern    = regexp.MustCompile(`^/[A-Za-z0-9]+\.(jpg|png)$`)
 )
 
@@ -114,13 +115,19 @@ func (t *tmdbClient) get(ctx context.Context, path string, result any) error {
 	if err != nil {
 		return err
 	}
-	// Token dikirim lewat header, bukan alamat, supaya nggak ikut kecatat di log
-	req.Header.Set("Authorization", "Bearer "+token)
+	// TMDB ngasih dua macam kunci, dan dua-duanya bisa dipakai
+	if apiKeyPattern.MatchString(token) {
+		query := req.URL.Query()
+		query.Set("api_key", token)
+		req.URL.RawQuery = query.Encode()
+	} else {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
 
 	res, err := t.HTTP.Do(req)
 	var urlErr *url.Error
 	if errors.As(err, &urlErr) {
-		return urlErr.Err // tanpa alamatnya, karena isinya kata yang dicari user
+		return urlErr.Err // tanpa alamatnya, karena isinya kunci TMDB dan kata yang dicari user
 	}
 	if err != nil {
 		return err
@@ -133,7 +140,7 @@ func (t *tmdbClient) get(ctx context.Context, path string, result any) error {
 	case http.StatusNotFound:
 		return errMovieNotFound
 	case http.StatusUnauthorized:
-		return errors.New("token ditolak TMDB. Pastiin yang di-paste itu API Read Access Token, bukan API Key")
+		return errors.New("kunci ditolak TMDB. Cek lagi isi backend/" + tmdbKeyFile)
 	default:
 		return fmt.Errorf("TMDB membalas status %d", res.StatusCode)
 	}

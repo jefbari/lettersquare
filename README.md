@@ -18,7 +18,7 @@ Buka http://localhost:8080. Berhentiin pakai `Ctrl + C`.
 Daftar film dan poster datang dari [TMDB](https://www.themoviedb.org). Tanpa token, Heckle tetap nyala, tapi user nggak bisa nyari film buat di-review.
 
 1. Minta akses API di pengaturan akun TMDB, gratis buat nonkomersial.
-2. Copy **API Read Access Token**, lalu simpan di `backend/tmdb-key.txt`.
+2. Copy **API Key** atau **API Read Access Token**, lalu simpan di `backend/tmdb-key.txt`.
 
 File itu nggak ikut ke git. Bisa juga pakai environment variable `TMDB_TOKEN`.
 

@@ -89,6 +89,8 @@ func sendForm(t *testing.T, e *echo.Echo, method, path string, fields map[string
 	return send(e, method, path, form.FormDataContentType(), body.Bytes(), cookie)
 }
 
+const apiKeyTes = "0123456789abcdef0123456789abcdef"
+
 // fakeTMDB pura-pura jadi TMDB, jadi tes jalan tanpa token dan tanpa internet
 func fakeTMDB(t *testing.T) *tmdbClient {
 	t.Helper()
@@ -99,7 +101,7 @@ func fakeTMDB(t *testing.T) *tmdbClient {
 		"666": `{"id":666,"title":"Jahat","release_date":"2020-01-01","poster_path":"/x\" onerror=\"alert(1).jpg"}`,
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("Authorization") != "Bearer token-tes" {
+		if r.Header.Get("Authorization") != "Bearer token-tes" && r.URL.Query().Get("api_key") != apiKeyTes {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}

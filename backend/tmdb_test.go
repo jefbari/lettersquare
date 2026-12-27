@@ -46,6 +46,9 @@ func TestTMDBProblems(t *testing.T) {
 
 	token = "token-rahasia-yang-salah"
 	wantStatus(t, sendJSON(e, "GET", "/api/movies/search?q=kill", "", cookie), http.StatusBadGateway)
+
+	token = apiKeyTes // API Key pendek juga diterima
+	wantStatus(t, sendJSON(e, "GET", "/api/movies/search?q=kill", "", cookie), http.StatusOK)
 	app.TMDB.BaseURL = "http://127.0.0.1:1" // TMDB mati
 	rec := sendJSON(e, "GET", "/api/movies/search?q=kill", "", cookie)
 	wantStatus(t, rec, http.StatusBadGateway)

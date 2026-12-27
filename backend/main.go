@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"os"
@@ -18,17 +19,43 @@ type App struct {
 	FrontendDir string
 }
 
+const (
+	dataDir   = "data"
+	backupDir = "backups" // sengaja di luar data, supaya nggak ikut hilang kalau data kehapus
+)
+
 func main() {
 	if _, err := os.Stat("../index.html"); err != nil {
 		log.Fatal("index.html nggak ketemu. Jalanin `go run .` dari dalam folder backend")
 	}
 
-	uploadDir := filepath.Join("data", "uploads")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+
+	// go run . backup, atau go run . restore nama-backup
+	if len(os.Args) > 1 && (os.Args[1] == "backup" || os.Args[1] == "restore") {
+		if err := runBackupCommand(os.Args[1:], port); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	backup, err := backupBeforeUpgrade(dataDir, backupDir)
+	if err != nil {
+		log.Fatal("gagal nyiapin database: ", err)
+	}
+	if backup != "" {
+		log.Println("Struktur database berubah. Data lama udah dibackup ke backups/" + backup)
+	}
+
+	uploadDir := filepath.Join(dataDir, "uploads")
 	if err := os.MkdirAll(uploadDir, 0o755); err != nil {
 		log.Fatal(err)
 	}
 
-	db, err := openDB(filepath.Join("data", "lettersquare.db"))
+	db, err := openDB(filepath.Join(dataDir, dbFile))
 	if err != nil {
 		log.Fatal("gagal buka database: ", err)
 	}
@@ -39,14 +66,45 @@ func main() {
 		return
 	}
 
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8080"
-	}
-
 	app := &App{DB: db, UploadDir: uploadDir, FrontendDir: ".."}
 	log.Println("LetterSquare jalan di http://localhost:" + port)
 	log.Fatal(app.routes().Start("localhost:" + port))
+}
+
+func runBackupCommand(args []string, port string) error {
+	if args[0] == "backup" {
+		name, err := createBackup(dataDir, backupDir, "")
+		if err != nil {
+			return err
+		}
+		log.Println("Beres, backup disimpan di backups/" + name)
+		return nil
+	}
+
+	if len(args) != 2 {
+		names, err := listBackups(backupDir)
+		if err != nil {
+			return err
+		}
+		log.Println("Cara pakai: go run . restore nama-backup")
+		for _, name := range names {
+			log.Println("  " + name)
+		}
+		return nil
+	}
+
+	if serverRunning(port) {
+		return errors.New("server masih nyala di port " + port + ". Matiin dulu, baru restore")
+	}
+	old, err := restoreBackup(dataDir, backupDir, args[1])
+	if err != nil {
+		return err
+	}
+	log.Println("Beres, data udah balik ke " + args[1] + ". Semua orang perlu login lagi")
+	if old != "" {
+		log.Println("Data sebelumnya disimpan di backups/" + old)
+	}
+	return nil
 }
 
 // makeAdmin cuma bisa dijalanin dari terminal, jadi orang di web nggak bisa

@@ -1,3 +1,5 @@
 # Database dan gambar upload user, jangan sampai ikut ke GitHub
 backend/data/
+backend/backups/
+backend/.restore-*/
 .DS_Store

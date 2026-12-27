@@ -53,7 +53,20 @@ type Pin struct {
 	CreatedAt time.Time
 }
 
+// openDB buka database dan nyamain strukturnya dengan model di atas
 func openDB(path string) (*gorm.DB, error) {
+	db, err := connectDB(path)
+	if err != nil {
+		return nil, err
+	}
+	return db, migrate(db)
+}
+
+func migrate(db *gorm.DB) error {
+	return db.AutoMigrate(&User{}, &Session{}, &Review{}, &Like{}, &Pin{})
+}
+
+func connectDB(path string) (*gorm.DB, error) {
 	db, err := gorm.Open(sqlite.Open(path+"?_foreign_keys=on"), &gorm.Config{TranslateError: true})
 	if err != nil {
 		return nil, err
@@ -66,5 +79,11 @@ func openDB(path string) (*gorm.DB, error) {
 	}
 	sqlDB.SetMaxOpenConns(1)
 
-	return db, db.AutoMigrate(&User{}, &Session{}, &Review{}, &Like{}, &Pin{})
+	return db, nil
+}
+
+func closeDB(db *gorm.DB) {
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.Close()
+	}
 }

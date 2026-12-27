@@ -24,6 +24,22 @@ go run . admin email@lo.com
 
 Admin bisa naruh film manual di Oscar Page.
 
+## Backup dan restore
+
+```bash
+cd backend
+go run . backup
+go run . restore
+go run . restore 2026-12-27_20-30-00
+```
+
+- `backup` nyalin database dan gambar ke `backend/backups/`. Boleh dijalanin waktu server nyala.
+- `restore` tanpa nama nampilin daftar backup. Dengan nama, data diganti isi backup itu. Matiin server dulu.
+- Data yang diganti waktu restore nggak dihapus, tapi dipindah ke `backend/backups/`.
+- Kalau update aplikasi ngubah struktur database, backup dibuat otomatis waktu server dinyalain.
+
+Backup ada di laptop yang sama dan isinya data user. Salin juga ke tempat lain yang aman, dan jangan di-upload ke GitHub.
+
 ## Tes
 
 ```bash

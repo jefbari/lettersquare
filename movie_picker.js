@@ -70,6 +70,13 @@ function createMoviePicker(id, onChoose = function() {}) {
     show()
   }
 
+  // Balikin film yang tadi udah dipilih user
+  function setMovie(movie) {
+    reset()
+    chosen = movie
+    show()
+  }
+
   // Dipakai waktu edit: filmnya kelihatan, tapi nggak bisa diganti
   function lock(movie) {
     chosenBox.querySelector("button").classList.add("d-none")
@@ -92,7 +99,7 @@ function createMoviePicker(id, onChoose = function() {}) {
     input.focus()
   })
 
-  return { reset: reset, lock: lock, getMovie: function() { return chosen } }
+  return { reset: reset, setMovie: setMovie, lock: lock, getMovie: function() { return chosen } }
 }
 
 function movieLabel(movie) {

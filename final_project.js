@@ -9,6 +9,8 @@ let loginForm = document.getElementById("login-form")
 let registerForm = document.getElementById("register-form")
 let reviewMovie = createMoviePicker("review-movie", editIfReviewed)
 let editingId = null // null artinya lagi nulis review baru
+let savedDraft = null // draf review baru yang disimpan selama user ngedit review lain
+let draftOwner = null // email pemilik isi form waktu session-nya habis
 let textarea = document.getElementById("review-content")
 let container = document.getElementById("article-list")
 let submitButton = document.getElementById("review-submit")
@@ -28,7 +30,7 @@ registerForm.addEventListener("submit", function(event) {
   handleRegister()
 })
 
-document.getElementById("review-cancel").addEventListener("click", resetForm)
+document.getElementById("review-cancel").addEventListener("click", leaveEdit)
 document.getElementById("logout-button").addEventListener("click", handleLogout)
 document.getElementById("show-register").addEventListener("click", function() { showAuthForm("register") })
 document.getElementById("show-login").addEventListener("click", function() { showAuthForm("login") })
@@ -77,6 +79,7 @@ function showError(id, message) {
 // Session bisa habis di tengah jalan, jadi tampilannya balik ke belum login
 function handleError(id, error) {
   if (error.status === 401 && user !== null) {
+    draftOwner = user.email
     user = null
     renderLogin()
     showError("login-error", t("sessionExpired"))
@@ -116,6 +119,11 @@ async function handleRegister() {
 }
 
 async function afterLogin() {
+  // Isi form cuma dibalikin ke pemiliknya, jangan sampai kelihatan akun lain
+  if (draftOwner !== null && draftOwner !== user.email) {
+    resetForm()
+  }
+  draftOwner = null
   loginForm.reset()
   registerForm.reset()
   document.getElementById("Password").type = "password"
@@ -173,15 +181,19 @@ function myFunction() {
 // ---------- Konfirmasi ----------
 
 // Teksnya diatur di notes.js. Hasilnya true kalau user klik tombol "ya".
-function askConfirm(name, movieTitle) {
+function askConfirm(name, movieTitle, author = "") {
+  function fill(text) {
+    return text.replace(/{judul}|{penulis}/g, function(word) { return word === "{judul}" ? movieTitle : author })
+  }
+
   let note = isOpposite() ? NOTES_CALM[name] : NOTES[name]
   let element = document.getElementById("confirm-modal")
   let modal = bootstrap.Modal.getOrCreateInstance(element)
   let yesButton = document.getElementById("confirm-yes")
   let answer = false
 
-  document.getElementById("confirm-title").textContent = note.title
-  document.getElementById("confirm-message").textContent = note.message.replaceAll("{judul}", function() { return movieTitle })
+  document.getElementById("confirm-title").textContent = fill(note.title)
+  document.getElementById("confirm-message").textContent = fill(note.message)
   document.getElementById("confirm-no").textContent = note.no
   yesButton.textContent = note.yes
 
@@ -250,8 +262,10 @@ function showFormMode() {
   submitButton.textContent = t(isEditing ? "save" : "submit")
 }
 
+// Kosongin form dan semua drafnya
 function resetForm() {
   editingId = null
+  savedDraft = null
   form.reset()
   reviewMovie.reset()
   document.getElementById("review-note").classList.add("d-none")
@@ -259,9 +273,49 @@ function resetForm() {
   showFormMode()
 }
 
-function startEdit(pos) {
-  let article = articles[pos]
+// Selesai edit: draf review baru yang tadi disimpan dibalikin
+function leaveEdit() {
+  let draft = savedDraft
   resetForm()
+  if (draft !== null) {
+    fillDraft(draft)
+  }
+}
+
+function currentDraft() {
+  return { movie: reviewMovie.getMovie(), content: textarea.value, rating: form.elements.rating.value }
+}
+
+function fillDraft(draft) {
+  textarea.value = draft.content
+  form.elements.rating.value = draft.rating
+  if (draft.movie !== null) {
+    reviewMovie.setMovie(draft.movie)
+  }
+}
+
+function isEditChanged() {
+  let article = articles.find(function(article) { return article.id === editingId })
+  let draft = currentDraft()
+  // Server nyimpen Enter sebagai \r\n, browser nulisnya \n
+  return article !== undefined && (draft.content !== article.content.replaceAll("\r\n", "\n") || Number(draft.rating) !== article.rating)
+}
+
+async function startEdit(pos) {
+  let article = articles[pos]
+  if (editingId === article.id) { // udah lagi diedit, jangan sampai ketikannya balik ke awal
+    form.scrollIntoView()
+    return
+  }
+  if (editingId !== null && isEditChanged()) {
+    if (!await askConfirm("dropEdit", movieTitle(reviewMovie.getMovie()))) {
+      return
+    }
+  }
+
+  let draft = editingId === null ? currentDraft() : savedDraft
+  resetForm()
+  savedDraft = draft
   editingId = article.id
   textarea.value = article.content
   form.elements.rating.value = article.rating
@@ -278,16 +332,17 @@ function editIfReviewed(movie) {
   if (pos === -1) {
     return
   }
-  // Yang udah telanjur diketik jangan sampai hilang
-  let draft = textarea.value
-  let rating = form.elements.rating.value
+  // Yang udah telanjur diketik langsung dipakai buat edit
+  let draft = currentDraft()
   startEdit(pos)
-  if (draft.trim() !== "") {
-    textarea.value = draft
+  if (draft.content.trim() !== "") {
+    textarea.value = draft.content
   }
-  if (rating !== "") {
-    form.elements.rating.value = rating
+  if (draft.rating !== "") {
+    form.elements.rating.value = draft.rating
   }
+  // Kalau edit-nya batal, ketikannya tetap balik. Filmnya nggak, karena udah pernah di-review.
+  savedDraft = { ...draft, movie: null, usedInEdit: true }
   let note = document.getElementById("review-note")
   note.textContent = t("alreadyReviewed")
   note.classList.remove("d-none")
@@ -321,7 +376,10 @@ async function handleSubmit() {
   submitButton.textContent = t("sending")
   try {
     await callAPI(isEditing ? "PUT" : "POST", isEditing ? `/api/reviews/${editingId}` : "/api/reviews", data)
-    resetForm()
+    if (savedDraft !== null && savedDraft.usedInEdit) {
+      savedDraft = null // udah kesimpan lewat edit
+    }
+    leaveEdit()
     await loadArticles()
   } catch (error) {
     handleError("review-error", error)
@@ -333,15 +391,30 @@ async function handleSubmit() {
 async function deleteArticle(pos) {
   let article = articles[pos]
 
-  if (!await askConfirm("delete", movieTitle(article))) {
+  if (!await askConfirm(article.isMine ? "delete" : "deleteOther", movieTitle(article), article.author)) {
     return
   }
 
   try {
     await callAPI("DELETE", `/api/reviews/${article.id}`)
     if (editingId === article.id) {
-      resetForm()
+      leaveEdit()
     }
+    await loadArticles()
+  } catch (error) {
+    handleError("list-error", error)
+  }
+}
+
+// Cuma admin yang punya tombolnya. Backend tetap ngecek lagi.
+async function toggleBlock(pos) {
+  let article = articles[pos]
+  if (!await askConfirm(article.authorBlocked ? "unblock" : "block", movieTitle(article), article.author)) {
+    return
+  }
+
+  try {
+    await callAPI(article.authorBlocked ? "DELETE" : "PUT", `/api/reviews/${article.id}/author/block`)
     await loadArticles()
   } catch (error) {
     handleError("list-error", error)
@@ -388,6 +461,7 @@ function render() {
             ${readMoreButton(i)}
             ${editButton(i)}
             ${deleteButton(i)}
+            ${blockButton(i)}
           </div>
         </div>
       </div>
@@ -443,7 +517,7 @@ function likeButton(pos) {
   return `<button class="btn btn-sm btn-like ${style}" aria-pressed="${article.liked}" aria-label="Like, ${article.likes}" onclick="toggleLike(${pos}, this)">♥ ${article.likes}</button>`
 }
 
-// Tombol edit dan hapus cuma muncul di review milik sendiri. Backend tetap ngecek lagi.
+// Edit cuma buat review sendiri. Hapus buat review sendiri, dan semua review kalau admin. Backend tetap ngecek lagi.
 function editButton(pos) {
   if (!articles[pos].isMine) {
     return ""
@@ -452,10 +526,18 @@ function editButton(pos) {
 }
 
 function deleteButton(pos) {
-  if (!articles[pos].isMine) {
+  if (!articles[pos].isMine && !(user !== null && user.isAdmin)) {
     return ""
   }
   return `<button class="btn btn-sm btn-outline-danger" onclick="deleteArticle(${pos})">${t("delete")}</button>`
+}
+
+function blockButton(pos) {
+  let article = articles[pos]
+  if (!article.canBlock) {
+    return ""
+  }
+  return `<button class="btn btn-sm btn-outline-danger" onclick="toggleBlock(${pos})">${t(article.authorBlocked ? "unblock" : "block")}</button>`
 }
 
 function toggleReadMore(pos, button) {

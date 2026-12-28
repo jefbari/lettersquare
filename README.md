@@ -31,7 +31,14 @@ cd backend
 go run . admin email@lo.com
 ```
 
-Admin bisa naruh film manual di halaman Red Carpet.
+Admin bisa naruh film manual di halaman Red Carpet, hapus review siapa pun, dan blokir akun lewat tombol di review-nya. Akun yang diblokir langsung keluar dan nggak bisa login. Review lamanya tetap ada.
+
+Blokir dicabut lewat tombol yang sama. Kalau review-nya udah nggak ada:
+
+```bash
+cd backend
+go run . unblock email@orang.com
+```
 
 ## Backup dan restore
 

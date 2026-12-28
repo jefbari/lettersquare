@@ -1,7 +1,7 @@
 // ============================================================
 // ✏️  CUSTOM NOTES DI SINI
 // Ganti teks di dalam tanda kutip, save, lalu refresh browser.
-// {judul} otomatis diganti judul filmnya.
+// {judul} otomatis diganti judul filmnya, {penulis} diganti nama penulis review.
 // ============================================================
 
 // Konfirmasi buat tema normal
@@ -20,6 +20,37 @@ const NOTES = {
     message: "Your review of \"{judul}\" will be gone for good. No director's cut, no sequel.",
     yes: "Cut it",
     no: "Keep it"
+  },
+
+  // Muncul kalau pindah ke edit review lain, padahal edit yang sekarang belum disimpan
+  dropEdit: {
+    title: "Walk out mid-scene?",
+    message: "Your changes to \"{judul}\" haven't been saved.",
+    yes: "Drop them",
+    no: "Keep editing"
+  },
+
+  // Muncul sebelum admin hapus review orang lain
+  deleteOther: {
+    title: "Pull this review?",
+    message: "{penulis}'s review of \"{judul}\" gets cut for good. No appeal.",
+    yes: "Cut it",
+    no: "Let it run"
+  },
+
+  // Muncul sebelum admin blokir akun. Review-nya tetap ada
+  block: {
+    title: "Throw {penulis} out?",
+    message: "{penulis} gets kicked out right now and can't come back in. The old reviews stay.",
+    yes: "Throw them out",
+    no: "One more chance"
+  },
+
+  unblock: {
+    title: "Let {penulis} back in?",
+    message: "{penulis} can login and heckle again.",
+    yes: "Let them in",
+    no: "Keep them out"
   },
 
   // Muncul sebelum admin nurunin film dari Red Carpet
@@ -52,6 +83,30 @@ const NOTES_CALM = {
     message: "Your review of \"{judul}\" will be removed, and we won't be able to bring it back.",
     yes: "Yes, remove it",
     no: "Keep it"
+  },
+  dropEdit: {
+    title: "Leave your changes behind?",
+    message: "Your changes to \"{judul}\" have not been saved yet.",
+    yes: "Yes, leave them",
+    no: "Continue editing"
+  },
+  deleteOther: {
+    title: "Would you like to remove this review?",
+    message: "{penulis}'s review of \"{judul}\" will be removed, and we won't be able to bring it back.",
+    yes: "Yes, remove it",
+    no: "Keep it"
+  },
+  block: {
+    title: "Suspend {penulis}?",
+    message: "{penulis} will be signed out now and unable to return. Their reviews will remain.",
+    yes: "Yes, suspend",
+    no: "Not now"
+  },
+  unblock: {
+    title: "Welcome {penulis} back?",
+    message: "{penulis} will be able to login and share reviews again.",
+    yes: "Yes, welcome back",
+    no: "Not yet"
   },
   unpin: {
     title: "Remove this recommendation?",
@@ -101,6 +156,8 @@ const TEXTS = {
   readMore: { sharp: "Read More", calm: "Continue reading" },
   showLess: { sharp: "Show Less", calm: "Show less" },
   delete: { sharp: "Delete", calm: "Remove" },
+  block: { sharp: "Ban critic", calm: "Suspend author" },
+  unblock: { sharp: "Let back in", calm: "Reinstate author" },
   noMovies: { sharp: "The red carpet is empty. Embarrassing.", calm: "No movies here yet. They will arrive in their own time." },
   handPicked: { sharp: "Hand-picked by the boss", calm: "Recommended with care" },
   reviewers: { sharp: "Critics who had opinions: {count}", calm: "People who shared their thoughts: {count}" },

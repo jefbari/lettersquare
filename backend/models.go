@@ -16,6 +16,7 @@ type User struct {
 	PasswordHash string `gorm:"not null"`
 	PhotoName    string `gorm:"not null;default:''"`
 	IsAdmin      bool   `gorm:"not null;default:false"`
+	IsBlocked    bool   `gorm:"not null;default:false"` // diblokir admin, nggak bisa login
 	CreatedAt    time.Time
 }
 

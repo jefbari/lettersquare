@@ -31,6 +31,10 @@ type reviewResponse struct {
 	IsMine      bool      `json:"isMine"`
 	Likes       int       `json:"likes"`
 	Liked       bool      `json:"liked"` // udah di-like sama user yang lagi login
+
+	// Dua ini cuma dikirim ke admin
+	CanBlock      bool `json:"canBlock,omitempty"`
+	AuthorBlocked bool `json:"authorBlocked,omitempty"`
 }
 
 func (app *App) listReviews(c echo.Context) error {
@@ -83,6 +87,7 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 		return nil, err
 	}
 
+	isAdmin := user != nil && user.IsAdmin
 	result := []reviewResponse{}
 	for _, review := range reviews {
 		title, year, poster := review.Title, "", uploadURL(review.ImageName)
@@ -104,6 +109,9 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 			IsMine:      user != nil && user.ID == review.UserID,
 			Likes:       likes[review.ID],
 			Liked:       liked[review.ID],
+
+			CanBlock:      isAdmin && !review.User.IsAdmin,
+			AuthorBlocked: isAdmin && review.User.IsBlocked,
 		})
 	}
 	return result, nil
@@ -167,6 +175,7 @@ func reviewInput(c echo.Context) (string, int, error) {
 	return content, rating, nil
 }
 
+// deleteReview cuma buat penulisnya dan admin
 func (app *App) deleteReview(c echo.Context) error {
 	user := c.Get("user").(*User)
 
@@ -174,7 +183,7 @@ func (app *App) deleteReview(c echo.Context) error {
 	if err != nil {
 		return err
 	}
-	if review.UserID != user.ID {
+	if review.UserID != user.ID && !user.IsAdmin {
 		return fail(c, http.StatusForbidden, "not_your_review")
 	}
 

@@ -28,6 +28,8 @@ var messages = map[string]message{
 	"review_exists":    {"You already heckled this one. Edit it instead.", "You have already shared your thoughts on this movie. You are welcome to edit them."},
 	"review_not_found": {"That review never made it to the screen.", "We couldn't find that review. It may have been removed."},
 	"not_your_review":  {"Not your review, not your cut.", "This review belongs to someone else, so it stays as it is."},
+	"blocked":          {"You've been thrown out of the theater. The boss was clear.", "We're sorry, this account has been suspended by our management."},
+	"block_admin":      {"You can't throw out the management.", "Admin accounts cannot be suspended here."},
 	"admin_only":       {"Academy members only. You're not on the list.", "This part is kindly reserved for admins."},
 	"pin_exists":       {"Already on the red carpet.", "This movie is already on the list."},
 	"pin_not_found":    {"That movie already left the red carpet.", "That movie is no longer on the list."},

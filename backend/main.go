@@ -72,6 +72,15 @@ func main() {
 		return
 	}
 
+	// go run . unblock email@orang.com
+	if len(os.Args) == 3 && os.Args[1] == "unblock" {
+		if err := unblockEmail(db, os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		log.Println("Beres, akun itu bisa login lagi")
+		return
+	}
+
 	// Go bersih-bersih memori lebih rajin kalau mendekati batas ini, supaya muat di server 512 MB
 	debug.SetMemoryLimit(300 << 20)
 
@@ -83,7 +92,20 @@ func main() {
 		}
 	}()
 	log.Println("Heckle jalan di http://localhost:" + port)
-	log.Fatal(app.routes().Start("localhost:" + port))
+	log.Fatal(newServer("localhost:"+port, app.routes()).ListenAndServe())
+}
+
+// newServer mutusin koneksi yang kelamaan. Tanpa batas ini, orang bisa buka banyak
+// koneksi setengah jadi dan ngabisin tempat buat pengunjung lain.
+func newServer(address string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              address,
+		Handler:           handler,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       60 * time.Second, // cukup buat upload foto 10 MB dari HP
+		WriteTimeout:      90 * time.Second, // dihitung sejak request masuk, jadi harus lebih lama dari ReadTimeout
+		IdleTimeout:       2 * time.Minute,
+	}
 }
 
 func runBackupCommand(args []string, port string) error {
@@ -173,6 +195,8 @@ func (app *App) routes() *echo.Echo {
 	api.GET("/movies/search", app.searchMovies, app.requireLogin, searchLimiter)
 	api.PUT("/reviews/:id", app.editReview, app.requireLogin, limitPerUser(1.0/10, 20))
 	api.DELETE("/reviews/:id", app.deleteReview, app.requireLogin)
+	api.PUT("/reviews/:id/author/block", app.blockAuthor, app.requireLogin, app.requireAdmin)
+	api.DELETE("/reviews/:id/author/block", app.unblockAuthor, app.requireLogin, app.requireAdmin)
 	api.PUT("/reviews/:id/like", app.likeReview, app.requireLogin)
 	api.DELETE("/reviews/:id/like", app.unlikeReview, app.requireLogin)
 

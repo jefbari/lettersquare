@@ -107,6 +107,10 @@ func (app *App) login(c echo.Context) error {
 	if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(req.Password)) != nil {
 		return wrongLogin
 	}
+	// Dicek setelah password benar, supaya orang lain nggak bisa tau akun mana yang diblokir
+	if user.IsBlocked {
+		return fail(c, http.StatusForbidden, "blocked")
+	}
 
 	if err := app.startSession(c, user); err != nil {
 		return err
@@ -171,6 +175,9 @@ func (app *App) currentUser(c echo.Context) (*User, error) {
 	}
 	if err != nil {
 		return nil, err
+	}
+	if session.User.IsBlocked {
+		return nil, nil
 	}
 	return &session.User, nil
 }

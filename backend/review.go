@@ -22,6 +22,7 @@ type reviewResponse struct {
 	Title       string    `json:"title"`
 	Year        string    `json:"year"` // "" buat review lama
 	Content     string    `json:"content"`
+	Cut         bool      `json:"cut,omitempty"` // isi dipotong buat celetukan
 	Image       string    `json:"image"`
 	Rating      int       `json:"rating"` // 0 kalau belum ada rating
 	Author      string    `json:"author"`
@@ -37,32 +38,20 @@ type reviewResponse struct {
 	AuthorBlocked bool `json:"authorBlocked,omitempty"`
 }
 
-func (app *App) listReviews(c echo.Context) error {
-	user, err := app.currentUser(c)
-	if err != nil {
-		return err
-	}
-
-	var reviews []Review
-	if err := app.DB.Preload("User").Order("id DESC").Find(&reviews).Error; err != nil {
-		return err
-	}
-
-	result, err := app.reviewResponses(reviews, user)
-	if err != nil {
-		return err
-	}
-	return c.JSON(http.StatusOK, result)
-}
-
 // reviewResponses ngubah data database jadi bentuk yang dikirim ke frontend.
 // user boleh nil kalau belum login.
 func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse, error) {
+	ids, movieIDs := []uint{}, []uint{}
+	for _, review := range reviews {
+		ids = append(ids, review.ID)
+		movieIDs = append(movieIDs, review.MovieID)
+	}
+
 	var counts []struct {
 		ReviewID uint
 		Total    int
 	}
-	err := app.DB.Model(&Like{}).Select("review_id, COUNT(*) AS total").Group("review_id").Scan(&counts).Error
+	err := app.DB.Model(&Like{}).Select("review_id, COUNT(*) AS total").Where("review_id IN ?", ids).Group("review_id").Scan(&counts).Error
 	if err != nil {
 		return nil, err
 	}
@@ -73,16 +62,16 @@ func (app *App) reviewResponses(reviews []Review, user *User) ([]reviewResponse,
 
 	liked := map[uint]bool{}
 	if user != nil {
-		var ids []uint
-		if err := app.DB.Model(&Like{}).Where("user_id = ?", user.ID).Pluck("review_id", &ids).Error; err != nil {
+		var likedIDs []uint
+		if err := app.DB.Model(&Like{}).Where("user_id = ? AND review_id IN ?", user.ID, ids).Pluck("review_id", &likedIDs).Error; err != nil {
 			return nil, err
 		}
-		for _, id := range ids {
+		for _, id := range likedIDs {
 			liked[id] = true
 		}
 	}
 
-	movies, err := app.moviesByID()
+	movies, err := app.moviesByID(movieIDs)
 	if err != nil {
 		return nil, err
 	}

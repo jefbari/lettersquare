@@ -48,14 +48,14 @@ func TestModeration(t *testing.T) {
 	wantStatus(t, sendJSON(e, "GET", "/api/me", "", troll), http.StatusUnauthorized)
 
 	// Review lamanya tetap ada, dan status blokir cuma kelihatan admin
-	if len(getReviews(t, e)) != 3 {
+	if len(getMovie(t, e, "24", nil).Reviews) != 2 || len(getMovie(t, e, "680", nil).Reviews) != 1 {
 		t.Fatal("review orang yang diblokir harusnya tetap ada")
 	}
 	for _, viewer := range []struct {
 		cookie *http.Cookie
 		sees   bool
 	}{{nil, false}, {budi, false}, {boss, true}} {
-		body := sendJSON(e, "GET", "/api/reviews", "", viewer.cookie).Body.String()
+		body := sendJSON(e, "GET", "/api/movies/24", "", viewer.cookie).Body.String()
 		if strings.Contains(body, "authorBlocked") != viewer.sees || strings.Contains(body, "canBlock") != viewer.sees {
 			t.Fatalf("info blokir salah sasaran: %s", body)
 		}
@@ -69,7 +69,7 @@ func TestModeration(t *testing.T) {
 	// Admin bisa hapus review orang, tapi nggak bisa ngedit
 	wantStatus(t, sendForm(t, e, "PUT", "/api/reviews/2", map[string]string{"content": "x", "rating": "5"}, "", nil, boss), http.StatusForbidden)
 	wantStatus(t, sendJSON(e, "DELETE", "/api/reviews/2", "", boss), http.StatusNoContent)
-	if len(getReviews(t, e)) != 2 {
+	if len(getMovie(t, e, "680", nil).Reviews) != 0 {
 		t.Fatal("review harusnya kehapus")
 	}
 

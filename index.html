@@ -12,7 +12,8 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Pinyon+Script&display=swap" rel="stylesheet">
+    <!-- Browser cuma ngunduh font yang dipakai tema yang lagi nyala -->
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Narrow:wght@400;600&family=EB+Garamond:ital@1&family=Literata&family=Pinyon+Script&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="final_project.css">
     <script>
       // Warna, nama, dan ikon tab ikut tema. Dipakai lagi di setTheme (pages.js).
@@ -68,63 +69,76 @@
 
   <main>
   <div id="page-home">
-  <section class="px-3 px-md-5">
-    <!-- Di tema opposite, "Heckle" dicoret dan diganti "Usher". Gayanya di final_project.css -->
-    <h1 id="logo" class="logo" role="img" aria-label="Heckle">
-      <span class="logo-name">Heckle</span>
-      <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 20 C50 8 90 24 130 12 S180 10 198 7"/></svg>
-      <span class="logo-usher">Usher</span>
-    </h1>
-    <p class="tagline" data-calm="Good evening. May we show you to your seat?">Watch it. Then heckle it.</p>
-    <div id="login-message" class="notice text-center">
-      <a href="#login" class="alert-link" data-calm="Please login first,">Ew Login first</a> <span data-calm="we would love to meet you">we don't know you</span>
-    </div>
-    <div id="publish-area" class="d-none">
-      <button class="btn btn-accent" type="button" data-bs-toggle="collapse" data-bs-target="#review-form" aria-controls="review-form" aria-expanded="false" data-calm="Kindly share your thoughts">Post a heckle</button>
-          <form id="review-form" class="collapse border rounded px-4 py-3 mt-4">
-            <h3 id="review-form-title"></h3>
-            <p id="review-note" class="form-text d-none"></p>
-            <div class="mb-3" id="review-movie">
-              <label for="review-movie-search" class="form-label" data-calm="The movie you watched">Movie title</label>
-              <input type="search" class="form-control" id="review-movie-search" maxlength="100" autocomplete="off" placeholder="Let Tarantino Know" data-calm-placeholder="Any movie is welcome">
-              <div class="movie-status form-text" role="status"></div>
-              <div class="movie-results"></div>
-              <div class="movie-chosen d-none">
-                <span class="movie-chosen-label"></span>
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-calm="Choose another">Recast</button>
-              </div>
-            </div>
-            <fieldset class="mb-3">
-              <legend class="form-label fs-6 mb-0" data-calm="How did it feel?">Your Verdict</legend>
-              <div class="star-picker">
-                <label title="1/5"><input type="radio" name="rating" value="1" class="visually-hidden" aria-label="1 / 5">★</label>
-                <label title="2/5"><input type="radio" name="rating" value="2" class="visually-hidden" aria-label="2 / 5">★</label>
-                <label title="3/5"><input type="radio" name="rating" value="3" class="visually-hidden" aria-label="3 / 5">★</label>
-                <label title="4/5"><input type="radio" name="rating" value="4" class="visually-hidden" aria-label="4 / 5">★</label>
-                <label title="5/5"><input type="radio" name="rating" value="5" class="visually-hidden" aria-label="5 / 5">★</label>
-              </div>
-            </fieldset>
-            <div class="mb-3">
-              <label for="review-content" class="form-label" data-calm="Your thoughts">Your Thought!</label>
-              <textarea class="form-control" id="review-content" maxlength="5000" placeholder="Get it off your chest!" data-calm-placeholder="Take your time, we are listening"></textarea>
-            </div>
-            <div id="review-error" class="alert alert-danger d-none" role="alert"></div>
-            <!-- Judul form dan tombolnya diisi showFormMode di final_project.js -->
-            <button type="submit" id="review-submit" class="btn btn-accent"></button>
-            <button type="button" id="review-cancel" class="btn btn-outline-secondary d-none" data-calm="Cancel">Never mind</button>
-          </form>
-    </div>
+  <div class="px-3 px-md-5">
+    <section class="home-top">
+      <!-- Di tema opposite, "Heckle" dicoret dan diganti "Usher". Gayanya di final_project.css -->
+      <h1 id="logo" class="logo" role="img" aria-label="Heckle">
+        <span class="logo-name">Heckle</span>
+        <svg viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M2 20 C50 8 90 24 130 12 S180 10 198 7"/></svg>
+        <span class="logo-usher">Usher</span>
+      </h1>
+      <p class="tagline" data-calm="Good evening. May we show you to your seat?">Watch it. Then heckle it.</p>
+      <button type="button" id="post-button" class="btn btn-accent" data-calm="Kindly share your thoughts">Post a heckle</button>
+      <div id="home-movie" class="d-none mt-3">
+        <label for="home-movie-search" class="form-label" data-calm="The movie you watched">Movie title</label>
+        <input type="search" class="form-control" id="home-movie-search" maxlength="100" autocomplete="off" placeholder="Let Tarantino Know" data-calm-placeholder="Any movie is welcome">
+        <div class="movie-status form-text" role="status"></div>
+        <div class="movie-results"></div>
+        <div class="movie-chosen d-none">
+          <span class="movie-chosen-label"></span>
+          <button type="button" class="btn btn-sm btn-outline-secondary" data-calm="Choose another">Recast</button>
+        </div>
+      </div>
     </section>
+    <div id="home-error" class="alert alert-danger d-none mt-3" role="alert"></div>
+    <section id="home-star"></section>
+    <section id="home-list-section" class="list-title d-none">
+      <h3 class="section-title" data-calm="Currently in conversation">Now being heckled</h3>
+      <div id="home-list" class="films"></div>
+      <button type="button" id="home-more" class="btn btn-outline-secondary more d-none" data-calm="A few more, if you please">More noise</button>
+    </section>
+  </div>
+  </div>
 
-  <section id="article-section" class="px-3 px-md-5 py-5">
-    <h3 class="section-title" data-calm="A few words from our guests">The critics have spoken</h3>
-    <div id="list-error" class="alert alert-danger d-none" role="alert"></div>
-    <div id="article-list"></div>
-  </section>
+  <!-- Isi halaman film digambar movie_page.js. Form-nya di sini supaya ketikan nggak hilang waktu halaman digambar ulang -->
+  <div id="page-movie" class="d-none">
+  <div class="px-3 px-md-5">
+    <div id="movie-error" class="alert alert-danger d-none mt-4" role="alert"></div>
+    <section id="movie-top"></section>
+    <section>
+      <form id="review-form" class="d-none border px-4 py-3 mt-4">
+        <h3 id="review-form-title"></h3>
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6 mb-0" data-calm="How did it feel?">Your Verdict</legend>
+          <div class="star-picker">
+            <label title="1/5"><input type="radio" name="rating" value="1" class="visually-hidden" aria-label="1 / 5">★</label>
+            <label title="2/5"><input type="radio" name="rating" value="2" class="visually-hidden" aria-label="2 / 5">★</label>
+            <label title="3/5"><input type="radio" name="rating" value="3" class="visually-hidden" aria-label="3 / 5">★</label>
+            <label title="4/5"><input type="radio" name="rating" value="4" class="visually-hidden" aria-label="4 / 5">★</label>
+            <label title="5/5"><input type="radio" name="rating" value="5" class="visually-hidden" aria-label="5 / 5">★</label>
+          </div>
+        </fieldset>
+        <div class="mb-3">
+          <label for="review-content" class="form-label" data-calm="Your thoughts">Your Thought!</label>
+          <textarea class="form-control" id="review-content" maxlength="5000" placeholder="Get it off your chest!" data-calm-placeholder="Take your time, we are listening"></textarea>
+        </div>
+        <div id="quip-preview" class="quip-preview d-none">
+          <p class="form-text mb-1" data-calm="How your words may be quoted">Your shot at the big quote</p>
+          <p id="quip-text" class="film-quip"></p>
+          <p id="quip-count" class="form-text"></p>
+        </div>
+        <div id="review-error" class="alert alert-danger d-none" role="alert"></div>
+        <button type="submit" id="review-submit" class="btn btn-accent"></button>
+        <button type="button" id="review-cancel" class="btn btn-outline-secondary" data-calm="Cancel">Never mind</button>
+      </form>
+    </section>
+    <div id="movie-rest"></div>
+  </div>
   </div>
 
   <div id="page-login" class="d-none">
   <section class="px-3 px-md-5 mt-4">
+    <p class="notice text-center"><span data-calm="Please login first,">Ew Login first</span> <span data-calm="we would love to meet you">we don't know you</span></p>
     <div id="auth-forms">
     <form id="login-form">
       <h3 data-calm="Welcome Back">Login</h3>
@@ -260,14 +274,6 @@
         </select>
       </div>
 
-      <div class="border rounded px-4 py-3 mb-3">
-        <label for="setting-sort" class="form-label" data-calm="Show reviews by">Review order</label>
-        <select id="setting-sort" class="form-select">
-          <option value="newest" data-calm="Newest first">Fresh off the press</option>
-          <option value="likes" data-calm="Most loved first">Crowd favorites</option>
-        </select>
-      </div>
-
       <div id="setting-account" class="d-none border rounded px-4 py-3 mb-3">
         <p data-calm="You can sign out from every device here, including this one.">Logged in on your ex's laptop? Kick everyone out, including you.</p>
         <div id="settings-error" class="alert alert-danger d-none" role="alert"></div>
@@ -309,8 +315,14 @@
     </div>
   </div>
 
+  <!-- Ikon tepuk tangan: Phosphor Icons, lisensi MIT, https://phosphoricons.com -->
+  <svg class="d-none" aria-hidden="true"><symbol id="clap" viewBox="0 0 256 256"><path fill="currentColor" d="M188.87,65A18,18,0,0,0,157.62,83L133.36,41a18,18,0,0,0-31.22,18L96.4,49A18,18,0,0,0,65.18,67l3.34,5.77A26,26,0,0,0,39.74,111l3,5.2A26,26,0,0,0,23.5,155l35.27,61a80.14,80.14,0,0,0,149.52-39.57A71.92,71.92,0,0,0,210,101.58Zm1.2,127.56A64.12,64.12,0,0,1,72.65,208L37.38,147a10,10,0,0,1,17.34-10L75,172a8,8,0,0,0,13.87-8L53.62,103A10,10,0,0,1,71,93l31.81,55a8,8,0,0,0,13.87-8l-26-45a10,10,0,0,1,17.35-10l36.5,63a8,8,0,0,0,13.87-8l-12.6-21.75A10,10,0,0,1,163.44,109l20.22,35A63.52,63.52,0,0,1,190.07,192.57ZM160.22,24V8a8,8,0,0,1,16,0V24a8,8,0,0,1-16,0Zm33.22,6,8-13.1a8,8,0,0,1,13.68,8.33l-8,13.11a8,8,0,0,1-6.84,3.83A8,8,0,0,1,193.44,30Zm45,33.66-15.05,4.85a8.15,8.15,0,0,1-2.46.39,8,8,0,0,1-2.46-15.62l15.06-4.85a8,8,0,1,1,4.91,15.23Z"/></symbol></svg>
+
   <script src="notes.js"></script>
+  <script src="usher_words.js"></script>
   <script src="movie_picker.js"></script>
+  <script src="movie_page.js"></script>
+  <script src="home.js"></script>
   <script src="pages.js"></script>
   <script src="final_project.js"></script>
 </body>

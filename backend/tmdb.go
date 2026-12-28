@@ -150,7 +150,11 @@ type movieResponse struct {
 	ID     uint   `json:"id"`
 	Title  string `json:"title"`
 	Year   string `json:"year"`
-	Poster string `json:"poster"`
+	Poster string `json:"poster"` // "/abc.jpg", ukurannya dipilih browser. "" kalau nggak ada
+}
+
+func newMovieResponse(movie Movie) movieResponse {
+	return movieResponse{movie.ID, movie.Title, movie.Year, movie.PosterPath}
 }
 
 func (app *App) searchMovies(c echo.Context) error {
@@ -164,9 +168,28 @@ func (app *App) searchMovies(c echo.Context) error {
 	}
 	result := []movieResponse{}
 	for _, movie := range movies {
-		result = append(result, movieResponse{movie.ID, movie.Title, movie.Year, posterURL(movie.PosterPath, "w92")})
+		result = append(result, newMovieResponse(movie))
 	}
 	return c.JSON(http.StatusOK, result)
+}
+
+// lookupMovie buat buka halaman film yang belum pernah direview siapa pun
+func (app *App) lookupMovie(c echo.Context) error {
+	id, err := strconv.ParseUint(c.Param("id"), 10, 32)
+	if err != nil {
+		return fail(c, http.StatusNotFound, "movie_not_found")
+	}
+	movie, err := app.TMDB.movie(c.Request().Context(), uint(id))
+	if errors.Is(err, errMovieNotFound) {
+		return fail(c, http.StatusNotFound, "movie_not_found")
+	}
+	if err != nil {
+		return failTMDB(c, err)
+	}
+	return c.JSON(http.StatusOK, movieDetail{
+		movieSummary: movieSummary{movieResponse: newMovieResponse(movie)},
+		Reviews:      []reviewResponse{},
+	})
 }
 
 // pickMovie ngambil film yang dipilih user. Judul dan poster selalu dari TMDB,
@@ -208,9 +231,9 @@ func failTMDB(c echo.Context, err error) error {
 	return fail(c, http.StatusBadGateway, "tmdb_down")
 }
 
-func (app *App) moviesByID() (map[uint]Movie, error) {
+func (app *App) moviesByID(ids []uint) (map[uint]Movie, error) {
 	var movies []Movie
-	err := app.DB.Find(&movies).Error
+	err := app.DB.Where("id IN ?", ids).Find(&movies).Error
 	result := map[uint]Movie{}
 	for _, movie := range movies {
 		result[movie.ID] = movie

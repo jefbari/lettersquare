@@ -20,6 +20,7 @@ var messages = map[string]message{
 	"bad_password":     {"8 to 72 characters for the password. No short films here.", "Please use 8 to 72 characters, to keep your account safe."},
 	"email_taken":      {"This email already has a seat. Login instead.", "This email is already with us. You are welcome to login."},
 	"bad_movie":        {"Pick a movie from the list. We don't review imaginary films.", "Please choose a movie from the search results."},
+	"movie_not_found":  {"That movie never made it to the screen.", "We couldn't find that movie. Perhaps try searching for it?"},
 	"bad_search":       {"Search for something. Anything.", "Please type the name of a movie to search for."},
 	"tmdb_key":         {"The movie list isn't plugged in yet. Blame the owner.", "The movie list isn't connected yet. Please try again another day."},
 	"tmdb_down":        {"The movie list walked off the set. Try again in a bit.", "We can't reach the movie list right now. Please try again in a moment."},

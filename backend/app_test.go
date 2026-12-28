@@ -127,15 +127,13 @@ func postReview(t *testing.T, e *echo.Echo, movieID, rating string, cookie *http
 	return sendForm(t, e, "POST", "/api/reviews", map[string]string{"movieId": movieID, "content": "Keren", "rating": rating}, "", nil, cookie)
 }
 
-func getReviews(t *testing.T, e *echo.Echo) []reviewResponse {
+func getMovie(t *testing.T, e *echo.Echo, path string, cookie *http.Cookie) movieDetail {
 	t.Helper()
-	rec := sendJSON(e, "GET", "/api/reviews", "", nil)
+	rec := sendJSON(e, "GET", "/api/movies/"+path, "", cookie)
 	wantStatus(t, rec, http.StatusOK)
-	var reviews []reviewResponse
-	if err := json.Unmarshal(rec.Body.Bytes(), &reviews); err != nil {
-		t.Fatal(err)
-	}
-	return reviews
+	var movie movieDetail
+	noError(t, json.Unmarshal(rec.Body.Bytes(), &movie))
+	return movie
 }
 
 func uploads(t *testing.T, app *App) []os.DirEntry {
@@ -189,27 +187,25 @@ func TestReviews(t *testing.T) {
 		wantStatus(t, postReview(t, e, movieID, "4", owner), http.StatusBadRequest)
 	}
 
-	// Review lama dari sebelum ada katalog, posternya masih file sendiri
-	noError(t, os.WriteFile(filepath.Join(app.UploadDir, "lama.jpg"), []byte("x"), 0o644))
-	noError(t, app.DB.Create(&Review{UserID: 1, Title: "Film Lama", Content: "Jadul", ImageName: "lama.jpg"}).Error)
+	wantStatus(t, postReview(t, e, "24", "4", owner), http.StatusCreated)
 
 	for _, viewer := range []struct {
 		cookie *http.Cookie
 		isMine bool
 	}{{owner, true}, {other, false}, {nil, false}} {
-		rec := sendJSON(e, "GET", "/api/reviews", "", viewer.cookie)
-		wantStatus(t, rec, http.StatusOK)
-		var reviews []reviewResponse
-		if err := json.Unmarshal(rec.Body.Bytes(), &reviews); err != nil {
-			t.Fatal(err)
-		}
-		if len(reviews) != 1 || reviews[0].Title != "Film Lama" || reviews[0].Image != "/uploads/lama.jpg" || reviews[0].IsMine != viewer.isMine {
-			t.Fatalf("daftar review salah: %+v", reviews)
-		}
+		rec := sendJSON(e, "GET", "/api/movies/24", "", viewer.cookie)
 		if strings.Contains(rec.Body.String(), "@example.com") {
-			t.Fatal("email penulis bocor di daftar review")
+			t.Fatal("email penulis bocor di halaman film")
+		}
+		movie := getMovie(t, e, "24", viewer.cookie)
+		if len(movie.Reviews) != 1 || movie.Reviews[0].IsMine != viewer.isMine || (movie.Mine != nil) != viewer.isMine {
+			t.Fatalf("daftar review salah: %+v", movie)
 		}
 	}
+
+	// Poster review lama masih file sendiri, dan harus ikut kehapus
+	noError(t, os.WriteFile(filepath.Join(app.UploadDir, "lama.jpg"), []byte("x"), 0o644))
+	noError(t, app.DB.Model(&Review{}).Where("id = 1").Update("image_name", "lama.jpg").Error)
 
 	wantStatus(t, sendJSON(e, "DELETE", "/api/reviews/1", "", nil), http.StatusUnauthorized)
 	wantStatus(t, sendJSON(e, "DELETE", "/api/reviews/1", "", other), http.StatusForbidden)
@@ -222,7 +218,7 @@ func TestReviews(t *testing.T) {
 
 func TestStaticFiles(t *testing.T) {
 	_, e := newTestApp(t)
-	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js", "/movie_picker.js", "/tmdb-logo.svg", "/manifest.json", "/icons/heckle-32.png", "/icons/usher-192.png"} {
+	for _, path := range []string{"/", "/final_project.js", "/final_project.css", "/notes.js", "/pages.js", "/movie_picker.js", "/movie_page.js", "/home.js", "/usher_words.js", "/tmdb-logo.svg", "/manifest.json", "/icons/heckle-32.png", "/icons/usher-192.png"} {
 		wantStatus(t, sendJSON(e, "GET", path, "", nil), http.StatusOK)
 	}
 	for _, path := range []string{"/.git/config", "/backend/main.go", "/backend/data/lettersquare.db", "/uploads/..%2Fmain.go", "/uploads/..", "/icons/", "/icons/..%2Findex.html", "/tmdb-key.txt", "/backend/tmdb-key.txt"} {
@@ -422,8 +418,8 @@ func TestOneReviewPerMovie(t *testing.T) {
 		wait.Go(func() { postReview(t, e, "24", "2", budi) })
 	}
 	wait.Wait()
-	if len(getReviews(t, e)) != 1 {
-		t.Fatalf("harusnya cuma ada satu review: %+v", getReviews(t, e))
+	if movie := getMovie(t, e, "24", budi); len(movie.Reviews) != 1 {
+		t.Fatalf("harusnya cuma ada satu review: %+v", movie)
 	}
 	wantStatus(t, postReview(t, e, "24", "5", siti), http.StatusCreated)
 
@@ -432,8 +428,7 @@ func TestOneReviewPerMovie(t *testing.T) {
 		noError(t, app.DB.Create(&Review{UserID: 1, Title: "Film Lama", Content: "Jadul"}).Error)
 	}
 
-	id := getReviews(t, e)[3].ID
-	path := fmt.Sprintf("/api/reviews/%d", id)
+	path := fmt.Sprintf("/api/reviews/%d", getMovie(t, e, "24", budi).Mine.ID)
 	wantStatus(t, sendJSON(e, "PUT", path+"/like", "", siti), http.StatusNoContent)
 	edit := func(path, content, rating string, cookie *http.Cookie) *httptest.ResponseRecorder {
 		return sendForm(t, e, "PUT", path, map[string]string{"content": content, "rating": rating, "movieId": "680"}, "", nil, cookie)
@@ -445,11 +440,11 @@ func TestOneReviewPerMovie(t *testing.T) {
 	wantStatus(t, edit("/api/reviews/999", "Berubah pikiran", "5", budi), http.StatusNotFound)
 	wantStatus(t, edit(path, "Berubah pikiran", "5", budi), http.StatusNoContent)
 
-	review := getReviews(t, e)[3]
+	review := getMovie(t, e, "24", budi).Mine
 	if review.Content != "Berubah pikiran" || review.Rating != 5 || !review.Edited || review.Likes != 1 || review.MovieID != 24 {
 		t.Fatalf("hasil edit salah: %+v", review)
 	}
-	if getReviews(t, e)[2].Edited {
+	if getMovie(t, e, "24", siti).Mine.Edited {
 		t.Fatal("review lain ikut kena tanda edited")
 	}
 }

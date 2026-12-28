@@ -41,7 +41,7 @@ type Movie struct {
 // jadi tetap aman walau tombolnya kepencet dua kali. Review lama (MovieID 0) nggak kena.
 type Review struct {
 	ID        uint `gorm:"primaryKey"`
-	MovieID   uint `gorm:"not null;default:0;uniqueIndex:idx_reviews_user_movie,priority:2,where:movie_id > 0"` // 0 = review lama, judul dan posternya dari user
+	MovieID   uint `gorm:"not null;default:0;uniqueIndex:idx_reviews_user_movie,priority:2,where:movie_id > 0;index:idx_reviews_movie"` // 0 = review lama, judul dan posternya dari user
 	UserID    uint `gorm:"not null;index;uniqueIndex:idx_reviews_user_movie,priority:1,where:movie_id > 0"`
 	User      User
 	Title     string `gorm:"not null"`

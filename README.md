@@ -66,6 +66,7 @@ go test ./...
 ## Yang gampang di-custom
 
 - `notes.js`: teks konfirmasi dan teks yang muncul lewat JavaScript, versi tajem dan kalem
+- `usher_words.js`: kata yang dirapihin Usher di celetukan besar
 - `index.html`: teks tetap. Versi kalem ada di `data-calm`
 - `backend/messages.go`: pesan error dari backend
 - `final_project.css`: warna, font, dan sudut buat Heckle (`:root`) dan Usher (`html.opposite`)

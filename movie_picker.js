@@ -65,22 +65,7 @@ function createMoviePicker(id, onChoose = function() {}) {
   }
 
   function reset() {
-    chosenBox.querySelector("button").classList.remove("d-none")
     chosen = null
-    show()
-  }
-
-  // Balikin film yang tadi udah dipilih user
-  function setMovie(movie) {
-    reset()
-    chosen = movie
-    show()
-  }
-
-  // Dipakai waktu edit: filmnya kelihatan, tapi nggak bisa diganti
-  function lock(movie) {
-    chosenBox.querySelector("button").classList.add("d-none")
-    chosen = movie
     show()
   }
 
@@ -99,11 +84,11 @@ function createMoviePicker(id, onChoose = function() {}) {
     input.focus()
   })
 
-  return { reset: reset, setMovie: setMovie, lock: lock, getMovie: function() { return chosen } }
+  return { reset: reset, getMovie: function() { return chosen } }
 }
 
 function movieLabel(movie) {
-  let poster = movie.poster === "" ? `<span class="movie-thumb"></span>` : `<img src="${escapeHTML(movie.poster)}" alt="" class="movie-thumb">`
+  let poster = movie.poster === "" ? `<span class="movie-thumb"></span>` : `<img src="${escapeHTML(tmdbImage(movie.poster, "w92"))}" alt="" class="movie-thumb">`
   return `${poster}<span>${escapeHTML(movieTitle(movie))}</span>`
 }
 

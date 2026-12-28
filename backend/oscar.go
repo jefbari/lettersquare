@@ -14,6 +14,7 @@ import (
 const maxTrending = 10
 
 type oscarMovie struct {
+	MovieID   uint            `json:"movieId"` // 0 kalau bukan film TMDB
 	Title     string          `json:"title"`
 	Year      string          `json:"year"`
 	Image     string          `json:"image"`
@@ -43,7 +44,11 @@ func (app *App) listOscar(c echo.Context) error {
 		return err
 	}
 
-	catalog, err := app.moviesByID()
+	pinnedIDs := []uint{}
+	for _, pin := range pins {
+		pinnedIDs = append(pinnedIDs, pin.MovieID)
+	}
+	catalog, err := app.moviesByID(pinnedIDs)
 	if err != nil {
 		return err
 	}
@@ -55,7 +60,7 @@ func (app *App) listOscar(c echo.Context) error {
 	trending := []*oscarMovie{}
 
 	for _, pin := range pins {
-		movie := &oscarMovie{Title: pin.Title, Image: uploadURL(pin.ImageName), PinID: pin.ID}
+		movie := &oscarMovie{MovieID: pin.MovieID, Title: pin.Title, Image: uploadURL(pin.ImageName), PinID: pin.ID}
 		if film, found := catalog[pin.MovieID]; found {
 			movie.Title, movie.Year, movie.Image = film.Title, film.Year, posterURL(film.PosterPath, posterSize)
 		}
@@ -70,7 +75,7 @@ func (app *App) listOscar(c echo.Context) error {
 		key := movieKey(review.MovieID, review.Title)
 		movie := movies[key]
 		if movie == nil {
-			movie = &oscarMovie{Title: responses[i].Title, Year: responses[i].Year}
+			movie = &oscarMovie{MovieID: review.MovieID, Title: responses[i].Title, Year: responses[i].Year}
 			movies[key] = movie
 			reviewers[key] = map[uint]bool{}
 			ratings[key] = map[uint]int{}

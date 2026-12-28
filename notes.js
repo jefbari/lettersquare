@@ -22,14 +22,6 @@ const NOTES = {
     no: "Keep it"
   },
 
-  // Muncul kalau pindah ke edit review lain, padahal edit yang sekarang belum disimpan
-  dropEdit: {
-    title: "Walk out mid-scene?",
-    message: "Your changes to \"{judul}\" haven't been saved.",
-    yes: "Drop them",
-    no: "Keep editing"
-  },
-
   // Muncul sebelum admin hapus review orang lain
   deleteOther: {
     title: "Pull this review?",
@@ -84,12 +76,6 @@ const NOTES_CALM = {
     yes: "Yes, remove it",
     no: "Keep it"
   },
-  dropEdit: {
-    title: "Leave your changes behind?",
-    message: "Your changes to \"{judul}\" have not been saved yet.",
-    yes: "Yes, leave them",
-    no: "Continue editing"
-  },
   deleteOther: {
     title: "Would you like to remove this review?",
     message: "{penulis}'s review of \"{judul}\" will be removed, and we won't be able to bring it back.",
@@ -139,13 +125,31 @@ const TEXTS = {
   sending: { sharp: "Rolling...", calm: "Just a moment..." },
   submit: { sharp: "Submit", calm: "Share" },
   writeTitle: { sharp: "Write Your Review", calm: "Share Your Review" },
+  uploadTooSlow: { sharp: "That upload outlasted the movie. Use a smaller photo or better Wi-Fi.", calm: "The upload took a little too long. Please try a smaller photo or a faster connection." },
   editTitle: { sharp: "Rewrite Your Verdict", calm: "Revise Your Review" },
   save: { sharp: "Final cut", calm: "Save changes" },
-  alreadyReviewed: { sharp: "You already heckled this one. Changing your mind?", calm: "You have already reviewed this movie. You are welcome to revise it here." },
   edit: { sharp: "Edit", calm: "Revise" },
   edited: { sharp: "edited", calm: "revised" },
   noReviews: { sharp: "No heckles yet. Suspiciously polite in here.", calm: "It is wonderfully quiet. Would you care to begin?" },
   byline: { sharp: "Heckled by {author} · {time}", calm: "With gratitude to {author} · {time}" },
+  author: { sharp: "Heckled by {author}", calm: "With gratitude to {author}" },
+  // Beranda dan halaman film
+  starWeek: { sharp: "Loudest heckle this week", calm: "This week's most appreciated words" },
+  topQuote: { sharp: "Loudest applause", calm: "Most appreciated words" },
+  freshQuote: { sharp: "Fresh heckle. No applause yet.", calm: "The latest words from a guest" },
+  wholeQuote: { sharp: "Read the whole rant", calm: "Continue reading" },
+  writeMovie: { sharp: "Heckle this movie", calm: "Kindly share your thoughts" },
+  rewriteMovie: { sharp: "Rewrite your verdict", calm: "Revise your review" },
+  spreadTitle: { sharp: "How the room split", calm: "How our guests felt" },
+  reviewsTitle: { sharp: "Everyone's a critic", calm: "A few words from our guests" },
+  sort_likes: { sharp: "Loudest first", calm: "Most appreciated first" },
+  sort_newest: { sharp: "Freshest first", calm: "Most recent first" },
+  more: { sharp: "More noise", calm: "A few more, if you please" },
+  oneCritic: { sharp: "1 critic", calm: "1 guest" },
+  manyCritics: { sharp: "{count} critics", calm: "{count} guests" },
+  clap: { sharp: "Applause, {count}", calm: "Applause, {count}" },
+  quipCount: { sharp: "{count}/120", calm: "{count}/120" },
+  quipLong: { sharp: "{count}/120. The rest stays in the full rant.", calm: "{count}/120. The rest will remain in your full review." },
   noRating: { sharp: "No stars yet", calm: "Not rated yet" },
   // Label sesuai jumlah bintang
   rating1: { sharp: "I want my evening back", calm: "Perhaps not for me" },
@@ -153,8 +157,6 @@ const TEXTS = {
   rating3: { sharp: "Fine. Don't quote me", calm: "A pleasant evening" },
   rating4: { sharp: "Annoyingly good", calm: "Truly delightful" },
   rating5: { sharp: "Shut up and watch it", calm: "An absolute privilege" },
-  readMore: { sharp: "Read More", calm: "Continue reading" },
-  showLess: { sharp: "Show Less", calm: "Show less" },
   delete: { sharp: "Delete", calm: "Remove" },
   block: { sharp: "Ban critic", calm: "Suspend author" },
   unblock: { sharp: "Let back in", calm: "Reinstate author" },
@@ -162,7 +164,7 @@ const TEXTS = {
   handPicked: { sharp: "Hand-picked by the boss", calm: "Recommended with care" },
   reviewers: { sharp: "Critics who had opinions: {count}", calm: "People who shared their thoughts: {count}" },
   topReview: { sharp: "Loudest applause", calm: "Most appreciated review" },
-  noTopReview: { sharp: "No review worth clapping for yet.", calm: "No review has received a like yet." },
+  noTopReview: { sharp: "No review worth clapping for yet.", calm: "No review has received applause yet." },
   unpin: { sharp: "Off the carpet", calm: "Remove from list" },
   profileSaved: { sharp: "Rewrite approved. Looking good.", calm: "Your changes are saved. Thank you." }
 }

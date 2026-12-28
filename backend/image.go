@@ -73,7 +73,12 @@ func saveImage(ctx context.Context, file *multipart.FileHeader, dir string, resi
 	if err != nil {
 		return "", imageError("image_broken")
 	}
-	if config.Width*config.Height > maxPixels {
+	pixels := config.Width * config.Height
+	switch config.ColorModel {
+	case color.RGBA64Model, color.NRGBA64Model, color.Gray16Model:
+		pixels *= 2 // gambar 16-bit butuh memori dua kali lipat
+	}
+	if pixels > maxPixels {
 		return "", imageError("image_resolution")
 	}
 	// Gambar yang tipis banget jadi raksasa waktu dipotong jadi kotak buat foto profil

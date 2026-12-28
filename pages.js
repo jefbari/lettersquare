@@ -45,8 +45,8 @@ function applyTone() {
 
 // Halaman dipilih dari bagian # di alamat, misalnya localhost:8080/#red-carpet
 function showPage() {
-  let pages = ["login", "red-carpet", "profile", "settings", "credits"]
-  let name = location.hash.replace("#", "")
+  let pages = ["login", "movie", "red-carpet", "profile", "settings", "credits"]
+  let [name, id] = location.hash.replace("#", "").split("/") // contoh: movie/550
 
   // Udah login, jadi nggak perlu lihat form login lagi
   if (name === "login" && user !== null) {
@@ -55,6 +55,14 @@ function showPage() {
   }
 
   let current = pages.includes(name) ? name : "home"
+  if (current === "movie" && !/^[1-9]\d{0,8}$/.test(id)) {
+    current = "home"
+  }
+
+  let wasHome = !document.getElementById("page-home").classList.contains("d-none")
+  if (wasHome && current !== "home") {
+    homeScroll = window.scrollY
+  }
 
   for (let page of ["home", ...pages]) {
     document.getElementById(`page-${page}`).classList.toggle("d-none", page !== current)
@@ -71,12 +79,21 @@ function showPage() {
   })
 
   // Di HP, menu ditutup lagi setelah diklik
-  let menu = bootstrap.Collapse.getInstance(document.getElementById("navbarNav"))
-  if (menu) {
-    menu.hide()
-  }
+  // "?." supaya halaman tetap tampil walau Bootstrap gagal diunduh
+  window.bootstrap?.Collapse.getInstance(document.getElementById("navbarNav"))?.hide()
 
-  window.scrollTo(0, 0)
+  window.scrollTo({ top: 0, behavior: "instant" })
+
+  if (current === "home") {
+    loadHome().then(function() {
+      if (!wasHome) {
+        window.scrollTo({ top: homeScroll, behavior: "instant" })
+      }
+    })
+  }
+  if (current === "movie") {
+    loadMovie(Number(id))
+  }
 
   if (current === "red-carpet") {
     loadOscar()
@@ -88,6 +105,9 @@ function showPage() {
 }
 
 window.addEventListener("hashchange", showPage)
+
+// Klik logo di menu berarti mau ke paling atas, bukan ke posisi tadi
+document.querySelector(".navbar-brand").addEventListener("click", function() { homeScroll = 0 })
 
 // ---------- Red Carpet ----------
 
@@ -123,7 +143,7 @@ function renderOscar() {
         ${posterImage(movie)}
         <div class="card-body">
           <span class="badge badge-accent mb-2">${isPinned ? escapeHTML(t("handPicked")) : "#" + rank}</span>
-          <h5 class="card-title mb-1">${escapeHTML(movieTitle(movie))}</h5>
+          <h5 class="card-title mb-1">${movie.movieId > 0 ? movieLink({ id: movie.movieId }, escapeHTML(movieTitle(movie))) : escapeHTML(movieTitle(movie))}</h5>
           ${ratingText(movie.rating, "")}
           <p class="card-text text-body-secondary mb-2">${escapeHTML(t("reviewers", { count: movie.reviewers }))}</p>
           ${topReview(movie.topReview)}
@@ -141,7 +161,7 @@ function topReview(review) {
   }
   return `
     <div class="top-review ps-3 mb-3">
-      <strong>${escapeHTML(t("topReview"))} (♥ ${review.likes})</strong>
+      <strong>${escapeHTML(t("topReview"))} (${CLAP_ICON} ${review.likes})</strong>
       <p class="mb-1 review-text">${escapeHTML(review.content)}</p>
       <small class="text-body-secondary">${escapeHTML(t("byline", { author: review.author, time: formatTime(review.time) }))}</small>
     </div>
@@ -245,7 +265,7 @@ document.getElementById("profile-form").addEventListener("submit", async functio
     user = await callAPI("PUT", "/api/profile", data)
     renderLogin()
     showError("profile-success", t("profileSaved"))
-    await loadArticles() // alias di review ikut berubah
+    forgetData() // alias di review ikut berubah
   } catch (error) {
     handleError("profile-error", error)
   }
@@ -256,22 +276,21 @@ document.getElementById("profile-form").addEventListener("submit", async functio
 
 let oppositeSwitch = document.getElementById("setting-opposite")
 let textSelect = document.getElementById("setting-text")
-let sortSelect = document.getElementById("setting-sort")
 
 oppositeSwitch.checked = isOpposite()
 textSelect.value = localStorage.getItem(TEXT_KEY) || "normal"
-sortSelect.value = localStorage.getItem(SORT_KEY) || "newest"
 
 // Dipakai tombol di menu atas dan di Settings
 function setTheme(opposite) {
   let root = document.documentElement
   localStorage.setItem(THEME_KEY, opposite ? "opposite" : "normal")
   root.classList.add("play") // animasi logo cuma jalan kalau tema diganti, bukan tiap buka halaman
+  void root.offsetWidth // tulisan "Usher" baru dimunculin sekarang, jadi browser perlu gambar posisi awalnya dulu
   showBrand(opposite)
   oppositeSwitch.checked = opposite
   applyTone()
-  showFormMode()
-  render()
+  renderHome()
+  renderMovie()
   renderOscar()
 }
 
@@ -283,12 +302,6 @@ textSelect.addEventListener("change", function() {
   document.documentElement.classList.toggle("big-text", textSelect.value === "big")
 })
 
-sortSelect.addEventListener("change", function() {
-  localStorage.setItem(SORT_KEY, sortSelect.value)
-  sortArticles()
-  render()
-})
-
 document.getElementById("logout-all-button").addEventListener("click", async function() {
   if (!await askConfirm("logoutAll", "")) {
     return
@@ -296,10 +309,10 @@ document.getElementById("logout-all-button").addEventListener("click", async fun
   try {
     await callAPI("POST", "/api/logout-all")
     user = null
-    resetForm()
+    clearDrafts()
+    forgetData()
     showAuthForm("login")
     renderLogin()
-    await loadArticles()
     location.hash = "#login"
   } catch (error) {
     handleError("settings-error", error)

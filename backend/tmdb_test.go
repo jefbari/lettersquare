@@ -23,7 +23,7 @@ func TestSearchMovies(t *testing.T) {
 	wantStatus(t, rec, http.StatusOK)
 	var movies []movieResponse
 	noError(t, json.Unmarshal(rec.Body.Bytes(), &movies))
-	if len(movies) != 3 || movies[0] != (movieResponse{24, "Kill Bill: Vol. 1", "2003", "https://image.tmdb.org/t/p/w92/killbill.jpg"}) {
+	if len(movies) != 3 || movies[0] != (movieResponse{24, "Kill Bill: Vol. 1", "2003", "/killbill.jpg"}) {
 		t.Fatalf("hasil pencarian salah: %+v", movies)
 	}
 	if movies[1].Year != "" || movies[1].Poster != "" || movies[2].Poster != "" {
@@ -60,8 +60,8 @@ func TestTMDBProblems(t *testing.T) {
 	}
 
 	// Review yang udah ada tetap tampil, dan film yang udah dikenal tetap bisa di-review
-	if reviews := getReviews(t, e); len(reviews) != 1 || reviews[0].Title != "Kill Bill: Vol. 1" {
-		t.Fatalf("review harusnya tetap tampil: %+v", reviews)
+	if movie := getMovie(t, e, "24", nil); len(movie.Reviews) != 1 || movie.Title != "Kill Bill: Vol. 1" {
+		t.Fatalf("review harusnya tetap tampil: %+v", movie)
 	}
 	siti := registerUser(t, e, "siti@example.com")
 	wantStatus(t, postReview(t, e, "24", "4", siti), http.StatusCreated)
@@ -74,7 +74,7 @@ func TestRefreshOldMovies(t *testing.T) {
 	noError(t, app.DB.Create(&Movie{ID: 680, Title: "Masih Baru", FetchedAt: time.Now()}).Error)
 
 	app.refreshMovies(context.Background())
-	movies, err := app.moviesByID()
+	movies, err := app.moviesByID([]uint{24, 680})
 	noError(t, err)
 	if movies[24].Title != "Kill Bill: Vol. 1" || movies[680].Title != "Masih Baru" {
 		t.Fatalf("yang diperbarui salah: %+v", movies)

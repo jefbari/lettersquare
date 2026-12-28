@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/labstack/echo/v4"
@@ -166,6 +167,14 @@ func (app *App) routes() *echo.Echo {
 	e.Use(middleware.Recover())
 	e.Use(middleware.Secure())
 	e.Use(middleware.BodyLimit("11M"))
+	// Teks dikompres sebelum dikirim. Gambar nggak, karena udah kecil dari sananya.
+	e.Use(middleware.GzipWithConfig(middleware.GzipConfig{
+		MinLength: 1024,
+		Skipper: func(c echo.Context) bool {
+			path := c.Request().URL.Path
+			return strings.HasPrefix(path, "/uploads/") || strings.HasPrefix(path, "/icons/")
+		},
+	}))
 	// Tolak request yang dikirim dari website lain (mencegah CSRF)
 	e.Use(echo.WrapMiddleware(http.NewCrossOriginProtection().Handler))
 
@@ -188,9 +197,12 @@ func (app *App) routes() *echo.Echo {
 	api.POST("/logout", app.logout)
 	api.POST("/logout-all", app.logoutAll, app.requireLogin)
 	api.GET("/me", app.me, app.requireLogin)
-	api.PUT("/profile", app.updateProfile, limiter, app.requireLogin)
+	api.PUT("/profile", app.updateProfile, limiter, app.requireLogin, filesOnDisk)
 
-	api.GET("/reviews", app.listReviews)
+	api.GET("/home", app.home)
+	api.GET("/movies/:id", app.showMovie)
+	api.GET("/movies/:id/reviews", app.movieReviews)
+	api.GET("/movies/:id/lookup", app.lookupMovie, app.requireLogin, searchLimiter)
 	api.POST("/reviews", app.createReview, app.requireLogin, postLimiter)
 	api.GET("/movies/search", app.searchMovies, app.requireLogin, searchLimiter)
 	api.PUT("/reviews/:id", app.editReview, app.requireLogin, limitPerUser(1.0/10, 20))
@@ -211,7 +223,7 @@ func (app *App) routes() *echo.Echo {
 	// File frontend didaftarin satu-satu. Jangan sajikan satu folder penuh,
 	// nanti .git dan database ikut bisa dibuka orang.
 	e.GET("/", app.frontendFile("index.html"))
-	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js", "movie_picker.js", "tmdb-logo.svg", "manifest.json"} {
+	for _, name := range []string{"index.html", "final_project.js", "final_project.css", "notes.js", "pages.js", "movie_picker.js", "movie_page.js", "home.js", "usher_words.js", "tmdb-logo.svg", "manifest.json"} {
 		e.GET("/"+name, app.frontendFile(name))
 	}
 	for _, name := range []string{"heckle-32.png", "heckle-180.png", "heckle-192.png", "heckle-512.png", "usher-32.png", "usher-192.png"} {
@@ -219,6 +231,17 @@ func (app *App) routes() *echo.Echo {
 	}
 
 	return e
+}
+
+// filesOnDisk nyimpen file upload di disk sementara, bukan di memori.
+// Jadi upload yang lagi antre nggak ngabisin memori server.
+func filesOnDisk(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if err := c.Request().ParseMultipartForm(1 << 20); err != nil {
+			return fail(c, http.StatusBadRequest, "invalid_data")
+		}
+		return next(c)
+	}
 }
 
 // limitPerUser ngebatasin per akun: burst kali beruntun, lalu rate kali per detik.

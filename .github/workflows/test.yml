@@ -1,0 +1,36 @@
+# Jalan otomatis tiap push. Kalau ada yang gagal, muncul tanda silang merah di GitHub.
+name: Test
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read # cuma perlu baca kode
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      # "if: !cancelled()" bikin semua cek tetap jalan walau yang sebelumnya gagal
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - name: go vet
+        if: ${{ !cancelled() }}
+        run: go vet ./...
+      - name: go test
+        if: ${{ !cancelled() }}
+        run: go test ./...
+      - name: govulncheck
+        if: ${{ !cancelled() }}
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
